@@ -78,3 +78,36 @@ describe("free test upgrades (payments still off)", () => {
     expect(effectiveTier({ bought: "business", unlocks, licence: trial("enterprise", "2027-10-01T00:00:00Z"), now })).toBe("enterprise");
   });
 });
+
+describe("when an old permanent unlock has run out of grace", () => {
+  // permanentOk is false once a shop's month after the plans update is up.
+  // See planTerm.js, legacyDaysLeft. Nothing is deleted: the history stays
+  // on the device so the owner can still see what they bought.
+  const permanent = [{ tier: "enterprise", at: iso(YEARLY_FROM - DAY), code: "x" }];
+
+  it("stops counting the unlock", () => {
+    expect(effectiveTier({ bought: "enterprise", unlocks: permanent, now: NOW })).toBe("enterprise");
+    expect(effectiveTier({ bought: "enterprise", unlocks: permanent, now: NOW, permanentOk: false })).toBe("free");
+  });
+
+  it("stops honouring the bare old activation flag too", () => {
+    expect(effectiveTier({ bought: "business", unlocks: [], now: NOW })).toBe("business");
+    expect(effectiveTier({ bought: "business", unlocks: [], now: NOW, permanentOk: false })).toBe("free");
+  });
+
+  it("leaves a shop that has since bought a licence exactly where it was", () => {
+    // The grace running out must not take away something they are paying
+    // for now -- only the old outright purchase stops counting.
+    const recent = [{ tier: "business", at: iso(NOW - 10 * DAY), code: "x" }];
+    expect(
+      effectiveTier({ bought: "business", unlocks: recent, licence: lic("business", 200), now: NOW, permanentOk: false })
+    ).toBe("business");
+  });
+
+  it("keeps the better of the two when a shop has both", () => {
+    const both = [...permanent, { tier: "business", at: iso(NOW - 10 * DAY), code: "y" }];
+    expect(
+      effectiveTier({ bought: "enterprise", unlocks: both, licence: lic("business", 200), now: NOW, permanentOk: false })
+    ).toBe("business");
+  });
+});

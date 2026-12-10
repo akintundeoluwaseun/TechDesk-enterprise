@@ -9,6 +9,22 @@ import { HASH_HEX, normalizeCode, hashPreimage } from "./activationCode";
 import { POOL_SIZE, inPool, isValidIndex, pinAt, hashesAt } from "./activationTable";
 import { checkout } from "@techdesk/core";
 import { effectiveTier, YEARLY_FROM } from "./licenceTerm";
+import { currentShell } from "./platform";
+import { TRIAL_DAYS, describe as describeTrial, freshState as freshTrialState } from "./trial";
+import { looksLikePlanCode, planBody, planPreimage } from "./planCode";
+import { PLANS_LIVE, planHashesAt } from "./planTable";
+import {
+  LEGACY_GRACE_DAYS,
+  bestTerm,
+  daysLeft as termDaysLeft,
+  freshTerm,
+  legacyActive,
+  legacyDaysLeft,
+  normalizeTerm,
+  observe as observeTerm,
+  termEndsAt,
+} from "./planTerm";
+import { accessMode, pageNeedsUpgrade } from "./access";
 
 const LicenseContext = createContext(null);
 
@@ -23,10 +39,53 @@ const KEY_UNLOCKS = "techdesk_unlocks";
 const KEY_LICENCE = "techdesk_licence_term";
 const LICENCE_CHECK_MS = 6 * 60 * 60 * 1000;
 
+// The plan terms this device has bought, as a list -- a shop can hold more
+// than one (a month of Business in March, a year of Enterprise in June) and
+// the one in force is whichever gives them the most. See planTerm.js.
+const KEY_TERMS = "techdesk_plan_terms";
+
+// The moment this device first ran a build that knows about plans.
+//
+// Two things hang off it, and both are about not punishing a shop for the
+// day they happened to update. An old permanent customer's grace month is
+// counted from here, not from a date compiled into the app, so a shop that
+// updates six months late still gets their full month. And the trial is
+// restarted once, here, so an install that had already spent its seven days
+// under the old build -- back when nothing expired and the count was
+// meaningless -- gets a real seven days to decide.
+const KEY_PLANS_SINCE = "techdesk_plans_since";
+const KEY_TRIAL_REGRANTED = "techdesk_trial_regranted";
+
 function readLicence() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY_LICENCE) || "null");
     return raw && typeof raw === "object" ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function readTerms() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY_TERMS) || "null");
+    return Array.isArray(raw) ? raw.map(normalizeTerm).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeTerms(terms) {
+  try {
+    localStorage.setItem(KEY_TERMS, JSON.stringify(terms));
+  } catch {
+    // license.json is the durable copy; losing this mirror is survivable.
+  }
+}
+
+function readPlansSince() {
+  try {
+    const raw = localStorage.getItem(KEY_PLANS_SINCE);
+    return raw && Number.isFinite(Date.parse(raw)) ? raw : null;
   } catch {
     return null;
   }
@@ -192,6 +251,47 @@ async function verifyUnlocks(unlocks, licenseIndex) {
   return verified;
 }
 
+/**
+ * Which plan terms are actually backed by a real code for this PIN.
+ *
+ * The same defence as verifyUnlocks, and it exists for the same reason: a
+ * term is a plain object in localStorage and in license.json, so on a
+ * desktop anyone with the developer console open could type one in and hand
+ * themselves a year. Only redeemPlan ever legitimately writes one, and it
+ * always has the real code in hand -- so a term with no code, or one whose
+ * code does not hash to this PIN's row for that tier AND that period, was
+ * never produced by this app.
+ *
+ * Note it re-checks the PERIOD too. Hashing the tier alone would let a
+ * monthly code be rewritten as a yearly term by editing one word.
+ */
+async function verifyTerms(terms, licenseIndex) {
+  if (!terms?.length) return [];
+  if (!PLANS_LIVE) {
+    // No table to check against. Returning the terms unchanged would be
+    // trusting them blindly; dropping them would wipe a shop's plan the
+    // moment a build shipped without the table. Nothing can be redeemed
+    // without the table anyway, so there is nothing legitimate to keep.
+    return [];
+  }
+  const pin = await pinAt(licenseIndex);
+  if (!pin) return [];
+  const rows = await planHashesAt(licenseIndex);
+  if (!rows.length) return [];
+  const expected = new Map(rows.map((r) => [`${r.tier}:${r.period}`, r.hash]));
+
+  const kept = [];
+  for (const raw of terms) {
+    const term = normalizeTerm(raw);
+    if (!term?.code) continue;
+    const target = expected.get(`${term.tier}:${term.period}`);
+    if (!target) continue;
+    const digest = await sha256Prefix(planPreimage(pin, term.tier, term.period, term.code));
+    if (digest === target) kept.push(term);
+  }
+  return kept;
+}
+
 export function LicenseProvider({ children }) {
   const [activated, setActivated] = useState(() => localStorage.getItem(KEY_ACTIVATED) === "1");
 
@@ -243,6 +343,18 @@ export function LicenseProvider({ children }) {
   // What the server says this PIN has paid for, and until when.
   const [licence, setLicence] = useState(readLicence);
   const claimTried = useRef(new Set());
+
+  // The plans this device has bought, offline, from a code the owner read
+  // down the phone. Nothing in here needs a server to be true.
+  const [terms, setTerms] = useState(readTerms);
+  const termsRef = useRef(terms);
+  termsRef.current = terms;
+
+  // When this copy first learned about plans. Null means it has not yet,
+  // which is every install in the field until it updates.
+  const [plansSince, setPlansSince] = useState(readPlansSince);
+  const plansSinceRef = useRef(plansSince);
+  plansSinceRef.current = plansSince;
   async function refreshLicence(forPin = pin) {
     if (!forPin) return null;
     const history = unlocksRef.current || [];
@@ -282,7 +394,33 @@ export function LicenseProvider({ children }) {
     const t = setInterval(() => setClock(Date.now()), 60 * 60 * 1000);
     return () => clearInterval(t);
   }, []);
-  const effective = effectiveTier({ bought: tier, unlocks, licence, now: clock });
+
+  // Tighten every term's clock guard. On the hour with the rest of the
+  // licence, and once on mount -- a shop leaves this running for weeks, so
+  // the smallest-ever figure has to keep being recorded without a restart,
+  // and it is what stops the date being wound back overnight.
+  useEffect(() => {
+    if (!PLANS_LIVE) return;
+    const held = termsRef.current;
+    if (!held.length) return;
+    const moved = held.map((t) => observeTerm(t, Date.now()));
+    if (moved.every((t, i) => t === held[i])) return;
+    commitTerms(moved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clock]);
+  // The plan in force, out of however many this device holds.
+  const plan = PLANS_LIVE ? bestTerm(terms, clock) : null;
+
+  // Is an old outright purchase still being honoured? Before plans are live
+  // the answer is always yes, so nothing changes for anybody until the owner
+  // has codes to sell.
+  const permanentOk = !PLANS_LIVE || legacyActive(plansSince, clock);
+
+  // What the codes, the server licence and the grace month add up to...
+  const fromCodes = effectiveTier({ bought: tier, unlocks, licence, now: clock, permanentOk });
+  // ...and then the plan on top, because a shop that let an old permanent
+  // unlock lapse and then bought a month must get the month.
+  const effective = plan && isUpgrade(fromCodes, plan.tier) ? plan.tier : fromCodes;
 
   const tierRef = useRef(tier);
   tierRef.current = tier;
@@ -309,6 +447,12 @@ export function LicenseProvider({ children }) {
   const [trial, setTrial] = useState(() => advance(normalizeState(readLocalTrial())));
   const trialRef = useRef(trial);
   trialRef.current = trial;
+
+  // How much trial is left, whether this shop has anything at all, and
+  // therefore which of the three doors they are standing at. See access.js.
+  const trialLeft = describeTrial(trial);
+  const paid = effective !== FREE_TIER;
+  const mode = accessMode({ shell: currentShell(), paid, trialActive: !trialLeft.expired });
 
   const activatedRef = useRef(activated);
   activatedRef.current = activated;
@@ -368,14 +512,26 @@ export function LicenseProvider({ children }) {
           applyTier(fromFile, merged, { persistFile: false });
         }
 
+        // The plan terms, from the copy that survives a cleared profile.
+        // Whichever record holds more is the truth: a term is only ever
+        // added, and verifyTerms below drops any that is not real.
+        const storedTerms = Array.isArray(stored?.terms) ? stored.terms.map(normalizeTerm).filter(Boolean) : [];
+        if (storedTerms.length > termsRef.current.length) {
+          setTerms(storedTerms);
+          termsRef.current = storedTerms;
+          writeTerms(storedTerms);
+        }
+
         // Seed the file on first run, and heal it if it is missing any part
         // of the record -- including for devices activated before the tier
         // and the history existed.
         const fileTierLags = isUpgrade(stored?.tier ?? FREE_TIER, tierRef.current);
+        const fileTermsLag = storedTerms.length < termsRef.current.length;
         if (
           !stored ||
           !hasStoredIndex ||
           fileTierLags ||
+          fileTermsLag ||
           (activatedRef.current && stored.activated !== true)
         ) {
           window.techdesk?.writeLicense?.({
@@ -383,11 +539,74 @@ export function LicenseProvider({ children }) {
             licenseIndex: hasStoredIndex ? storedIndex : licenseIndex,
             tier: tierRef.current,
             unlocks: unlocksRef.current,
+            terms: termsRef.current,
           });
         }
       })
       .catch(() => {
         // No Electron bridge (browser/dev).
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Plans arriving on this device: the day it happened, and the one fresh
+  // seven days that comes with it.
+  //
+  // This runs on every shell, not just the desktop -- the web app and the
+  // phone need the same two facts, and the Electron bridge simply is not
+  // there to answer on either of them.
+  //
+  // It waits for the table to have actually been minted. Starting an old
+  // customer's grace month while there is no code on earth to buy would be
+  // a month quietly expiring before anything was for sale.
+  useEffect(() => {
+    if (!PLANS_LIVE) return undefined;
+    let cancelled = false;
+    Promise.resolve(window.techdesk?.readLicense?.())
+      .then((res) => (res?.ok ? res.state : null))
+      .catch(() => null)
+      .then((stored) => {
+        if (cancelled) return;
+        const fileSince =
+          typeof stored?.plansSince === "string" && Number.isFinite(Date.parse(stored.plansSince))
+            ? stored.plansSince
+            : null;
+        const local = readPlansSince();
+        // The EARLIEST of the two, because this is the start of a countdown:
+        // taking the later one would mean a cleared profile bought another
+        // grace month, and another, and another.
+        const held = [fileSince, local].filter(Boolean).sort()[0] || null;
+        const since = held || new Date().toISOString();
+        const regranted = stored?.trialRegranted === true || localStorage.getItem(KEY_TRIAL_REGRANTED) === "1";
+
+        if (since !== plansSinceRef.current) {
+          setPlansSince(since);
+          plansSinceRef.current = since;
+        }
+        try { localStorage.setItem(KEY_PLANS_SINCE, since); } catch { /* the file below is the durable copy */ }
+
+        // One fresh week, once ever. An install that spent its trial under
+        // the old build -- when nothing expired and the count meant nothing
+        // -- gets a real seven days to decide.
+        if (!regranted) {
+          try { localStorage.setItem(KEY_TRIAL_REGRANTED, "1"); } catch { /* ditto */ }
+          commit(freshTrialState());
+        }
+
+        if (fileSince !== since || stored?.trialRegranted !== true) {
+          window.techdesk?.writeLicense?.({
+            activated: activatedRef.current,
+            licenseIndex,
+            tier: tierRef.current,
+            unlocks: unlocksRef.current,
+            terms: termsRef.current,
+            plansSince: since,
+            trialRegranted: true,
+          });
+        }
       });
     return () => {
       cancelled = true;
@@ -453,7 +672,19 @@ export function LicenseProvider({ children }) {
   // have it on disk and an upgrade must not look like data loss. It simply
   // stops being able to take anything away.
   const freeEdition = effective === FREE_TIER;
-  const restricted = false;
+
+  // The desktop app stops when its trial does. This was `false` for a
+  // while, with a long note above explaining that a free product that never
+  // expires beats a trial that locks on the day a shop is mid-repair -- and
+  // the note was right about the risk. The decision has been taken the
+  // other way: the desktop build is the one that is sold, a seven-day trial
+  // that never ends is not a trial, and nobody was buying.
+  //
+  // The two mitigations that argument asked for are both in: Settings, and
+  // therefore Activate and the backup, stay reachable behind the lock
+  // (access.js), and nothing locks at all until the owner has codes to sell
+  // (PLANS_LIVE). A shop can always get its records out.
+  const restricted = mode === "locked";
 
   /**
    * Put a tier into effect everywhere at once.
@@ -536,6 +767,102 @@ export function LicenseProvider({ children }) {
   }
 
   /**
+   * Put a set of plan terms into effect: the screens, the ref for code
+   * running later in this same tick, the localStorage mirror, and the file
+   * that survives a cleared profile.
+   */
+  function commitTerms(next) {
+    setTerms(next);
+    termsRef.current = next;
+    writeTerms(next);
+    return Promise.resolve(
+      window.techdesk?.writeLicense?.({
+        activated: activatedRef.current,
+        licenseIndex,
+        tier: tierRef.current,
+        unlocks: unlocksRef.current,
+        terms: next,
+        plansSince: plansSinceRef.current,
+      })
+    ).catch(() => {});
+  }
+
+  /**
+   * A shop typed a plan code.
+   *
+   * Checked against this device's own table, with no server in it: the four
+   * hashes on this PIN's row are tried, and the one that matches says both
+   * what they bought and for how long. Then the clock starts, here, and
+   * counts down on the device (planTerm.js).
+   *
+   * ONE CODE IS ONE TERM. A code already in the history does not start
+   * another one, whether its term is still running or ran out in March --
+   * otherwise a single code is a subscription nobody is paying for, and the
+   * shop that worked that out would never buy a second one. "Already on"
+   * and "that one has been used" are different things to tell a person, so
+   * the result says which.
+   */
+  async function redeemPlan(input) {
+    const body = planBody(input);
+    if (!body) return { ok: false, applied: false, tier: null, period: null };
+    if (!PLANS_LIVE) {
+      return { ok: false, applied: false, tier: null, period: null, message: "Plan codes are not available in this version yet." };
+    }
+
+    const forPin = await pinAt(licenseIndex);
+    if (!forPin) return { ok: false, applied: false, tier: null, period: null };
+
+    const rows = await planHashesAt(licenseIndex);
+    if (!rows.length) {
+      return { ok: false, applied: false, tier: null, period: null, message: "This device has no plan codes against it. Send the owner your PIN." };
+    }
+
+    let matched = null;
+    for (const { tier: candidate, period, hash } of rows) {
+      const digest = await sha256Prefix(planPreimage(forPin, candidate, period, body));
+      if (digest === hash) { matched = { tier: candidate, period }; break; }
+    }
+    if (!matched) return { ok: false, applied: false, tier: null, period: null };
+
+    const held = termsRef.current.find((t) => t.code === body);
+    if (held) {
+      const running = termDaysLeft(held, Date.now()) > 0;
+      return {
+        ok: true,
+        applied: false,
+        tier: held.tier,
+        period: held.period,
+        term: held,
+        spent: !running,
+        daysLeft: termDaysLeft(held, Date.now()),
+      };
+    }
+
+    const term = freshTerm({ tier: matched.tier, period: matched.period, code: body, now: Date.now() });
+    if (!term) return { ok: false, applied: false, tier: null, period: null };
+
+    const next = [...termsRef.current, term];
+    // A shop with a plan is a customer, so the rest of the app stops
+    // offering to activate them. The activation history is left alone: a
+    // plan is not an activation code and does not belong in that list.
+    setActivated(true);
+    activatedRef.current = true;
+    try { localStorage.setItem(KEY_ACTIVATED, "1"); } catch { /* the file is what counts */ }
+    await commitTerms(next);
+    setCurrentTier(isUpgrade(effective, term.tier) ? term.tier : effective);
+
+    return {
+      ok: true,
+      applied: true,
+      tier: term.tier,
+      period: term.period,
+      term,
+      daysLeft: term.days,
+      endsAt: termEndsAt(term),
+    };
+  }
+
+  /**
    * What the server switched on, put into effect here: a one-time code, a
    * PIN's Upgrade code, or a Google Play purchase ("PLAY:<token>"). It goes
    * into the history marked `server`, with the proof the device shows the
@@ -581,6 +908,12 @@ export function LicenseProvider({ children }) {
   async function verifyCode(input) {
     const clean = normalizeCode(input);
     if (!clean) return { ok: false, applied: false, tier: null };
+
+    // A plan code -- TD26 and sixteen symbols -- is checked against this
+    // device's own plan table and never leaves the machine. Routed on the
+    // prefix rather than by trying both tables, so a mistyped activation
+    // code cannot accidentally be read as a plan.
+    if (looksLikePlanCode(clean)) return redeemPlan(clean);
 
     const pin = await pinAt(licenseIndex);
     if (!pin) return { ok: false, applied: false, tier: null };
@@ -656,14 +989,37 @@ export function LicenseProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [licenseIndex, unlocks]);
 
+  // The same check the unlock history gets, for the same reason: a term is
+  // a plain object in localStorage and in license.json, so without this,
+  // typing one in by hand would be a free year. Anything that does not hash
+  // against this PIN's row -- for that tier AND that period -- was not
+  // produced by this app, and goes.
+  useEffect(() => {
+    if (!PLANS_LIVE) return undefined;
+    let cancelled = false;
+    const before = terms;
+    if (!before.length) return undefined;
+    (async () => {
+      const kept = await verifyTerms(before, licenseIndex);
+      if (cancelled || kept.length === before.length) return;
+      console.error("[license] a plan term did not verify against this PIN's table -- dropping it.");
+      commitTerms(kept);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [licenseIndex, terms]);
+
   return (
     <LicenseContext.Provider
       value={{
-        // On mobile there is nothing to activate, so nothing asks.
-        activated: activated || freeEdition,
+        // Nothing to activate when the shop has already paid, and nothing
+        // to ask for before there is anything to sell.
+        activated: activated || paid || (freeEdition && !PLANS_LIVE),
         freeEdition,
         // The tier in force today: what the codes prove, for as long as the
-        // yearly licence runs (licenceTerm.js).
+        // plan or the licence runs (planTerm.js, licenceTerm.js).
         tier: effective,
         boughtTier: tier,
         licence,
@@ -678,6 +1034,33 @@ export function LicenseProvider({ children }) {
         pdfsUsed,
         pdfsRemaining: pdfsRemainingFrom(pdfsUsed),
         recordPdfSaved,
+
+        // --- Plans ---
+        // Which of the three doors this shop is at: "full", "limited" or
+        // "locked". Everything the screens need to gate on comes from this
+        // one word rather than from re-deriving it per component.
+        mode,
+        plansLive: PLANS_LIVE,
+        /** The plan running today, or null. {tier, period, startedAt, days} */
+        plan,
+        planDaysLeft: plan ? termDaysLeft(plan, clock) : 0,
+        planEndsAt: plan ? termEndsAt(plan) : null,
+        /** Every term this device holds, spent ones included. */
+        terms,
+        /** Start a term from a TD26 code. verifyCode routes to this too. */
+        redeemPlan,
+
+        // --- The trial, and the shops that bought it outright ---
+        trialDays: TRIAL_DAYS,
+        trialDaysLeft: trialLeft.daysLeft,
+        trialExpired: trialLeft.expired,
+        /** Is an unlock from before plans still being honoured? */
+        permanentOk,
+        /** True only for a shop actually relying on that grace right now. */
+        onLegacyGrace: PLANS_LIVE && permanentOk && !plan && unlocks.some((u) => Date.parse(u?.at) < YEARLY_FROM || !Number.isFinite(Date.parse(u?.at))),
+        legacyDaysLeft: PLANS_LIVE ? legacyDaysLeft(plansSince, clock) : LEGACY_GRACE_DAYS,
+        /** Should this page show an upgrade panel instead of itself? */
+        pageNeedsUpgrade: (path) => pageNeedsUpgrade(mode, path),
       }}
     >
       {children}

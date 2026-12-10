@@ -1103,6 +1103,44 @@ ipcMain.handle("techdesk:write-license", (event, state) => {
     })();
 
     const index = Number(state?.licenseIndex);
+
+    // Only the fields the licence actually uses, with their shapes checked,
+    // so a compromised renderer cannot stash arbitrary content in userData.
+    const str = (v) => (typeof v === "string" ? v.slice(0, 200) : null);
+    const when = (v) => (typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : null);
+    // One entry per tier, and one term per tier and period -- a handful
+    // either way. The cap is only here to stop the file growing without
+    // bound if something upstream ever loops.
+    const list = (v, shape) => (Array.isArray(v) ? v.slice(0, 64).map(shape).filter(Boolean) : []);
+    const unlock = (u) =>
+      u && typeof u === "object" && str(u.tier)
+        ? { tier: str(u.tier), at: when(u.at), code: str(u.code), ...(u.server ? { server: true } : {}) }
+        : null;
+    const term = (t) =>
+      t && typeof t === "object" && str(t.tier) && str(t.period)
+        ? {
+            tier: str(t.tier),
+            period: str(t.period),
+            code: str(t.code),
+            days: Math.max(0, Math.min(3650, Math.floor(Number(t.days) || 0))),
+            startedAt: when(t.startedAt),
+            seenAt: when(t.seenAt),
+            floorLeft: Math.max(0, Math.min(3650, Math.floor(Number(t.floorLeft) || 0))),
+          }
+        : null;
+
+    // The earliest of the two, always. This is the day an old permanent
+    // customer's grace month starts and the day the one fresh trial was
+    // handed out, so letting a later value win would mean clearing
+    // localStorage bought another month and another trial, over and over.
+    const plansSince = (() => {
+      const incoming = when(state?.plansSince);
+      const held = when(existing.plansSince);
+      if (!incoming) return held;
+      if (!held) return incoming;
+      return Date.parse(held) <= Date.parse(incoming) ? held : incoming;
+    })();
+
     const safe = {
       // Activation is one-way. Nothing in the app revokes a licence, so a
       // renderer that comes up with an empty localStorage must not be able
@@ -1113,6 +1151,22 @@ ipcMain.handle("techdesk:write-license", (event, state) => {
         : Number.isInteger(existing.licenseIndex)
           ? existing.licenseIndex
           : null,
+      // WHAT they bought, not just that they did. This used to be dropped
+      // here while the renderer carefully sent it and carefully read it back
+      // -- so the "a cleared profile cannot cost a shop what they paid for"
+      // fix never actually worked, and an Enterprise shop whose browser
+      // profile was wiped came back as Business. These four are NOT
+      // one-way: verifyUnlocks and verifyTerms in the renderer legitimately
+      // drop an entry that does not hash against this PIN's table, and that
+      // correction has to reach the disk or a forged entry would simply come
+      // back on the next run.
+      tier: str(state?.tier) || str(existing.tier),
+      unlocks: list(state?.unlocks, unlock),
+      terms: list(state?.terms, term),
+      plansSince,
+      // Also one-way: the single fresh trial a shop gets when its copy
+      // first learns about plans. Once handed out, never again.
+      trialRegranted: existing.trialRegranted === true || state?.trialRegranted === true,
     };
 
     // Write-then-rename, so a power cut mid-write can't leave a truncated

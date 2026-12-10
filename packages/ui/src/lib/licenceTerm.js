@@ -37,9 +37,18 @@ export function licenceActive(licence, now = Date.now()) {
  *            including the old activation flag's Business floor)
  *   unlocks  the history of codes accepted, each with when
  *   licence  the cached answer from licence_status: {found, tier, expiresAt, checkedAt}
+ *   permanentOk
+ *            whether an unlock from before plans still counts. True for
+ *            every build before plan codes existed, and true for the first
+ *            thirty days after a shop's copy learns about them -- see
+ *            planTerm.js, legacyDaysLeft. False after that, which is what
+ *            turns "bought outright in 2026" into "needs a plan now"
+ *            WITHOUT touching the record of what they bought: the history
+ *            stays on the device, so the day they buy a plan the app can
+ *            still tell the owner exactly what they had before.
  */
-export function effectiveTier({ bought, unlocks = [], licence = null, now = Date.now() }) {
-  const fromCodes = tierFromCodes({ bought, unlocks, licence, now });
+export function effectiveTier({ bought, unlocks = [], licence = null, now = Date.now(), permanentOk = true }) {
+  const fromCodes = tierFromCodes({ bought, unlocks, licence, now, permanentOk });
   // A free test upgrade (payments still off): the server's trial licence is
   // the whole unlock, and it counts only while it runs. The owner switching
   // payments on ends it; codes the device holds are untouched by that.
@@ -49,11 +58,11 @@ export function effectiveTier({ bought, unlocks = [], licence = null, now = Date
   return fromCodes;
 }
 
-function tierFromCodes({ bought, unlocks, licence, now }) {
+function tierFromCodes({ bought, unlocks, licence, now, permanentOk = true }) {
   if (!isTier(bought) || bought === FREE_TIER) return FREE_TIER;
   // Activated before there was any history to record -- the old flag. Those
-  // shops paid for good.
-  if (!unlocks.length) return bought;
+  // shops paid for good, until plans arrive and their grace month runs out.
+  if (!unlocks.length) return permanentOk ? bought : FREE_TIER;
 
   const active = licenceActive(licence, now);
   let best = FREE_TIER;
@@ -70,9 +79,10 @@ function tierFromCodes({ bought, unlocks, licence, now }) {
       continue;
     }
 
-    // Bought before yearly plans: theirs for good.
+    // Bought before yearly plans: theirs for good, until their grace month
+    // after the plans update runs out.
     if (!Number.isFinite(at) || at < YEARLY_FROM) {
-      best = higher(best, u.tier);
+      if (permanentOk) best = higher(best, u.tier);
       continue;
     }
 
