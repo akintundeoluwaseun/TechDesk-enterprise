@@ -23,7 +23,8 @@
     "sync:android": "npm run sync -w @techdesk/mobile",
     "activation:generate": "node scripts/generate-activation-table.mjs",
     "build:web": "npm run build -w @techdesk/web && node scripts/build-monitor-web.mjs",
-    "build:monitor-web": "node scripts/build-monitor-web.mjs"
+    "build:monitor-web": "node scripts/build-monitor-web.mjs",
+    "plans:generate": "node scripts/generate-plan-table.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "columns": [
+    "business_monthly",
+    "business_yearly",
+    "enterprise_monthly",
+    "enterprise_yearly"
+  ],
+  "tiers": [
+    "business",
+    "enterprise"
+  ],
+  "periods": [
+    "monthly",
+    "yearly"
+  ],
+  "size": 0
+}
