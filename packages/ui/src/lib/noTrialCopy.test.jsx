@@ -11,15 +11,24 @@ import { SettingsProvider } from "./SettingsContext";
 import { LicenseProvider } from "./LicenseContext";
 import { HelpProvider } from "./HelpContext";
 
-// TechDesk has no trial. It had one -- seven days, then the app locked -- and
-// the countdown was taken out long before the words were. Months later a shop
-// on the free app was still being asked "Trial still running?", about a
-// product that never stops.
+// The three screens a shop looks at all day do not talk about expiry.
 //
-// The trial machinery is still in the source, because old installs have that
-// state on disk and losing it would look like losing their data. That is
-// exactly why this test reads the RENDERED screens rather than the files: the
-// bookkeeping may say "trial" all it likes, as long as nobody is shown it.
+// This began as "TechDesk has no trial", when the countdown had been taken
+// out and the words had not, and shops on a free product that never stopped
+// were still being asked "trial still running?". The trial is BACK now -- the
+// desktop app is seven days and then a lock (access.js) -- so the blanket
+// claim no longer holds and this file no longer makes it.
+//
+// What it still guarantees is where the subject is allowed to come up. A
+// countdown belongs in the banner and on the lock screen, which are about
+// exactly that and are tested in components/planGate.test.jsx. It does not
+// belong in the sidebar, the phone app bar or the upgrade screen, which a
+// shop reads while serving a customer: a number ticking down in the corner
+// of the till all day is not a prompt to buy, it is a reason to start
+// looking for something else.
+//
+// So this reads the RENDERED screens rather than the source. The bookkeeping
+// may say "trial" all it likes, as long as it is not said here.
 
 function mount(node) {
   return render(
@@ -31,7 +40,7 @@ function mount(node) {
   );
 }
 
-describe("what a shop is told about expiry", () => {
+describe("where a shop is told about expiry", () => {
   const screens = [
     ["the sidebar", <Sidebar onOpenActivation={() => {}} />],
     ["the phone app bar", <MobileAppBar onOpenActivation={() => {}} />],

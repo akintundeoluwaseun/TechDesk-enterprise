@@ -2,6 +2,11 @@
 
 How a shop pays for TechDesk, and what you do when they ring.
 
+> This describes the **permanent** codes: one payment, that tier for good.
+> Monthly and yearly plans are a separate table and a separate code, written
+> up in [PLANS.md](PLANS.md). Both are live at once, and a shop can hold
+> either or both.
+
 ## The short version
 
 One app. Everyone downloads the same thing and uses it free, forever. Paid
