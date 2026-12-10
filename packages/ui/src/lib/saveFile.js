@@ -8,7 +8,7 @@
 // prevent, so a real failure gets said out loud.
 import { platform } from "@techdesk/platform";
 import { toast } from "./toast";
-import { isFreePrinting, printsLeft, recordPrint, FREE_PRINTS_PER_MONTH } from "./outputAllowance";
+import { isFreePrinting, receiptsLeft, recordReceipt, FREE_RECEIPTS_PER_MONTH } from "./outputAllowance";
 import { addWatermark } from "./watermark";
 import { openUpgrade } from "./upgradeModal";
 
@@ -20,9 +20,9 @@ import { openUpgrade } from "./upgradeModal";
  */
 export function freePrintGate(doc) {
   if (!isFreePrinting()) return true;
-  if (printsLeft() <= 0) {
+  if (receiptsLeft() <= 0) {
     toast({
-      title: `You've used this month's ${FREE_PRINTS_PER_MONTH} free prints`,
+      title: `You've used this month's ${FREE_RECEIPTS_PER_MONTH} free receipts`,
       message: "Upgrade to Business for unlimited printing without the TechDesk stamp.",
       tone: "info",
     });
@@ -30,9 +30,9 @@ export function freePrintGate(doc) {
     return false;
   }
   addWatermark(doc);
-  recordPrint();
-  const left = printsLeft();
-  if (left <= 3) toast({ title: `${left} free print${left === 1 ? "" : "s"} left this month`, tone: "info" });
+  recordReceipt();
+  const left = receiptsLeft();
+  if (left > 0) toast({ title: `${left} free receipt${left === 1 ? "" : "s"} left this month`, tone: "info" });
   return true;
 }
 

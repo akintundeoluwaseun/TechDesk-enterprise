@@ -3,7 +3,8 @@ import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from "r
 import { ThemeProvider, useThemeTokens } from "./lib/ThemeContext";
 import { SettingsProvider } from "./lib/SettingsContext";
 import { AuthProvider, useAuth, canAccess, homeFor } from "./lib/AuthContext";
-import { LicenseProvider } from "./lib/LicenseContext";
+import { LicenseProvider, useLicense } from "./lib/LicenseContext";
+import { ALWAYS_OPEN } from "./lib/access";
 import { HelpProvider, useHelp } from "./lib/HelpContext";
 import { useAutoBackup } from "./lib/useAutoBackup";
 import { useLanSync } from "./lib/useLanSync";
@@ -36,6 +37,9 @@ import MoneyChaser from "./components/MoneyChaser";
 import RestockPlanner from "./components/RestockPlanner";
 import { onOpenRestock } from "./lib/restock";
 import { onOpenChaser } from "./lib/chaser";
+import { onOpenActivation } from "./lib/activationPrompt";
+import { LockScreen, UpgradePanel } from "./components/PlanGate";
+import PlanBanner from "./components/PlanBanner";
 import { onOpenBrief } from "./lib/brief";
 import { briefDue, markBriefSeen } from "@techdesk/core";
 import { hasUnseenUpdate, markUpdatesSeen, onOpenWhatsNew } from "./lib/whatsNew";
@@ -54,11 +58,24 @@ const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 const ActivityLogsPage = lazy(() => import("./pages/ActivityLogsPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 
+// Two gates, in this order.
+//
+// Staff permissions first: a cashier who cannot see Reports is sent home,
+// exactly as before, and must never instead be shown a screen offering to
+// sell the owner a plan.
+//
+// Then the licence. A locked desktop gets one screen for the whole app; a
+// limited web or phone shop keeps its tabs and gets the upgrade panel on the
+// pages it has not bought. Both keep the shell around them, so Settings --
+// and therefore Activate and the backup -- is always one click away.
 function Guard({ path, children }) {
   const { user } = useAuth();
+  const { mode, pageNeedsUpgrade } = useLicense();
   if (!canAccess(user, path)) {
     return <Navigate to={homeFor(user)} replace />;
   }
+  if (mode === "locked" && !ALWAYS_OPEN.includes(path)) return <LockScreen />;
+  if (pageNeedsUpgrade(path)) return <UpgradePanel path={path} />;
   return children;
 }
 
@@ -157,6 +174,10 @@ function Shell() {
       window.removeEventListener("focus", check);
     };
   }, [user]);
+  // Activate, from the upgrade panel, the lock screen or the banner -- all of
+  // which render inside the router, where this modal's state is not in scope.
+  useEffect(() => onOpenActivation(() => setShowActivation(true)), []);
+
   // The money chaser opens over everything, from the menu, the brief or the assistant.
   const [chaser, setChaser] = useState(null); // null | {focus}
   const [restock, setRestock] = useState(false);
@@ -237,6 +258,7 @@ function Shell() {
       <div className="flex-1 relative pb-16 md:pb-0 min-w-0">
         <MobileAppBar onOpenActivation={() => setShowActivation(true)} />
         <Suspense fallback={null}>
+          <PlanBanner />
           {/* Keyed on the page, so every move between pages plays the entrance. */}
           <div key={`${location.pathname}#${voiceTick}`} className="td-page">
           <Routes>

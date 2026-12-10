@@ -13,6 +13,7 @@ import {
   Power,
   ChevronLeft,
   ChevronRight,
+  Lock,
   ShieldAlert,
   ShieldCheck,
   Sparkles, Sunrise, Wallet, PackageSearch, MoreHorizontal, ChevronDown } from "lucide-react";
@@ -44,7 +45,7 @@ export default function Sidebar({ onOpenActivation }) {
   const t = useThemeTokens();
   const { settings } = useSettings();
   const { user, signOut } = useAuth();
-  const { tier } = useLicense();
+  const { tier, pageNeedsUpgrade } = useLicense();
   // What this shop has, not how long until it stops working -- nothing stops
   // working any more. On the free tier this is an offer, and it is the only
   // place a shop that never opens Settings finds out there is more; on a paid
@@ -60,9 +61,15 @@ export default function Sidebar({ onOpenActivation }) {
     });
   }
 
-  const visibleItems = NAV_ITEMS_BASE.filter((item) => canAccess(user, item.to)).map((item) =>
-    item.to === "/repairs" ? { ...item, label: settings.labels?.navRepairs || "Repairs" } : item
-  );
+  // Every tab a shop is allowed to see stays where it is, with a padlock on
+  // the ones a plan opens. Hiding them would mean a shop never learns what it
+  // is not buying, and a menu that changes shape when a plan lapses is a
+  // shop convinced the update broke something.
+  const visibleItems = NAV_ITEMS_BASE.filter((item) => canAccess(user, item.to)).map((item) => ({
+    ...item,
+    label: item.to === "/repairs" ? settings.labels?.navRepairs || "Repairs" : item.label,
+    locked: pageNeedsUpgrade?.(item.to) ?? false,
+  }));
 
   function handlePowerOff() {
     if (window.techdesk?.quit) {
@@ -127,7 +134,14 @@ export default function Sidebar({ onOpenActivation }) {
                 }
               >
                 <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
-                {!collapsed && item.label}
+                {!collapsed && <span className="truncate">{item.label}</span>}
+                {item.locked && (
+                  <Lock
+                    className={`w-3.5 h-3.5 shrink-0 ${collapsed ? "" : "ml-auto"} ${t.textMuted}`}
+                    strokeWidth={2.2}
+                    aria-label="on a plan"
+                  />
+                )}
               </NavLink>
             );
           })}

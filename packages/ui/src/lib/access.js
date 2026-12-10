@@ -35,8 +35,10 @@ export const FREE_PAGES = ["/sales", "/repairs", "/settings"];
 /** Reachable whatever happens, including behind the desktop hard lock. */
 export const ALWAYS_OPEN = ["/settings"];
 
-/** How many receipts a month a shop gets before it has paid for any. */
-export const FREE_RECEIPTS_PER_MONTH = 2;
+// How many receipts a month a shop gets before it has paid for any. Owned by
+// outputAllowance, which does the counting, and re-exported here because the
+// upgrade panel says the number out loud.
+export { FREE_RECEIPTS_PER_MONTH } from "./outputAllowance";
 
 /**
  * What this shop may do right now.
