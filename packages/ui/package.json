@@ -10,7 +10,8 @@
     "./index.css": "./src/index.css",
     "./bindCore": "./src/lib/bindCore.js",
     "./ErrorBoundary": "./src/components/ErrorBoundary.jsx",
-    "./toast": "./src/lib/toast.js"
+    "./toast": "./src/lib/toast.js",
+    "./backDecision": "./src/lib/backDecision.js"
   },
   "scripts": {
     "test": "vitest run"
