@@ -4,6 +4,7 @@ import Topbar from "../components/Topbar";
 import { useThemeTokens } from "../lib/ThemeContext";
 import ShopTab from "./settings/ShopTab";
 import DeviceTab from "./settings/DeviceTab";
+import PlanTab from "./settings/PlanTab";
 import UpgradeLock from "../components/UpgradeLock";
 import { IS_ANDROID_APP } from "../lib/platform";
 
@@ -44,6 +45,11 @@ export const ALL_TABS = [
     counterOnly: true,
   },
   { key: "device", label: "Device", Component: DeviceTab },
+  // Never gated, on every shell. It is where a shop reads what it is on
+  // and what the other plans cost -- the prices were only ever behind a
+  // wall before, so the shop still inside its trial, the one actually
+  // deciding whether to pay, was the one shop that never saw them.
+  { key: "plan", label: "Plan", Component: PlanTab },
   // No feature gate on the tab itself: a cloud account for this shop's own
   // records is the one cloud feature every tier gets. Sync and Connect,
   // folded in below it, keep their own per-section gates inside AccountTab.

@@ -16,7 +16,7 @@ import { TIER_META } from "@techdesk/editions";
 // it panics and rings, and then tells the next shop.
 
 /** The pitch, shared by both screens. Nothing in it renders on Play. */
-function Prices({ t, pin, tier }) {
+export function Prices({ t, pin, tier }) {
   if (PLAY_STORE) return null;
   return (
     <div className={`rounded-xl p-4 ${t.insetBg}`}>
