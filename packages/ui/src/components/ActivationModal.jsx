@@ -11,6 +11,8 @@ import { useCloseOnBack } from "../lib/useCloseOnBack";
 import { licenceActive, daysLeft } from "../lib/licenceTerm";
 import { PLAY_STORE } from "../lib/store";
 import { formatCode } from "../lib/activationCode";
+import { BODY_LENGTH as PLAN_BODY, PREFIX as PLAN_PREFIX, periodDays } from "../lib/planCode";
+import { OWNER_WHATSAPP_DISPLAY, buyLink, formatNaira, monthsFree, planPrice } from "../lib/planPrices";
 import { platform } from "@techdesk/platform";
 
 // Shown until the server's price list arrives, and if it never does. The
@@ -717,6 +719,48 @@ export default function ActivationModal({ onClose }) {
                 <MessageCircle className="w-4 h-4" /> Send PIN on WhatsApp
               </a>
             </div>
+            {/* What a plan costs, and the line to ring for one.
+                NEVER in the Play build: Google does not allow an Android app
+                to point a customer at a price it can pay anywhere except
+                through Google Play, and a naira figure beside a WhatsApp
+                number is exactly that. */}
+            {!PLAY_STORE && (
+              <div className={`rounded-xl p-4 mb-3 ${t.insetBg}`}>
+                <div className={`text-sm font-semibold mb-2 ${t.textPrimary}`}>What a plan costs</div>
+                <div className="flex flex-col gap-1.5">
+                  {["business", "enterprise"].map((candidate) => (
+                    <div key={candidate} className="flex items-baseline justify-between gap-3">
+                      <span className={`text-sm ${t.textPrimary}`}>{TIER_META[candidate]?.label || candidate}</span>
+                      <span className={`text-sm font-mono ${t.textSecondary}`}>
+                        <span>{formatNaira(planPrice(candidate, "monthly"))}</span>
+                        <span className={t.textMuted}>/month</span>
+                        <span className={t.textMuted}>{" \u00b7 "}</span>
+                        <span>{formatNaira(planPrice(candidate, "yearly"))}</span>
+                        <span className={t.textMuted}>/year</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p className={`text-xs mt-2 ${t.textMuted}`}>
+                  A year is {monthsFree("business")} months free on Business. Send the PIN above to{" "}
+                  <span className={`font-semibold ${t.textSecondary}`}>{OWNER_WHATSAPP_DISPLAY}</span> on WhatsApp and we send the code back.
+                </p>
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {["monthly", "yearly"].map((period) => (
+                    <a
+                      key={period}
+                      href={buyLink(pin, tier === "business" ? "enterprise" : "business", period)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full ${t.pillBg}`}
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      Ask for {period === "yearly" ? "a year" : "a month"}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
             <CodeEntry t={t} pin={pin} showPin={false} open verifyCode={verifyCode} refreshLicence={refreshLicence}
               onApplied={(applied) => { setNote(applied); setView("home"); }} />
           </>
@@ -745,12 +789,33 @@ export default function ActivationModal({ onClose }) {
  * and a box to type one in. The code is checked on the device against its
  * own table (LicenseContext.verifyCode); nothing is sent anywhere.
  */
-// BUS-XXXX-XXXX-XXXX for the one-time codes, XXXX-XXXX-XXXX for a code made for this device.
+// Three shapes go in this one box:
+//
+//   TD26-XXXX-XXXX-XXXX-XXXX  a plan -- a month or a year
+//   BUS-XXXX-XXXX-XXXX        a one-time code, checked by the server
+//   XXXX-XXXX-XXXX            a code made for this device's PIN, for good
+//
+// The plan branch has to come first and must not be cut: the old code ended
+// with a flat 14-character truncation, which silently made a 20-character
+// plan code impossible to finish typing -- the box simply stopped accepting
+// characters half way through, with nothing to say why.
 function shapeCode(typed) {
   const clean = String(typed || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+  if (clean.startsWith(PLAN_PREFIX)) {
+    const body = clean.slice(PLAN_PREFIX.length, PLAN_PREFIX.length + PLAN_BODY);
+    return [PLAN_PREFIX, ...(body.match(/.{1,4}/g) || [])].join("-");
+  }
   const m = clean.match(/^(BUS|ENT|UPG)(.*)$/);
   if (m) return [m[1], ...(m[2].slice(0, 12).match(/.{1,4}/g) || [])].join("-");
   return formatCode(clean).slice(0, 14);
+}
+
+/** Is there enough typed in to be worth checking? One answer per shape. */
+function codeComplete(typed) {
+  const clean = String(typed || "").replace(/-/g, "");
+  if (clean.startsWith(PLAN_PREFIX)) return clean.length === PLAN_PREFIX.length + PLAN_BODY;
+  if (/^(BUS|ENT|UPG)/.test(clean)) return clean.length >= 15;
+  return clean.length >= 12;
 }
 
 function CodeEntry({ t, pin, showPin = true, open: startOpen, verifyCode, refreshLicence, onApplied }) {
@@ -770,13 +835,24 @@ function CodeEntry({ t, pin, showPin = true, open: startOpen, verifyCode, refres
       }
       await refreshLicence?.();
       const label = TIER_META[res.tier]?.label || res.tier;
-      const until = res.expiresAt ? ` until ${new Date(res.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}` : "";
+      // A plan code says when it ends on its own; a server licence says so
+      // from the licence. Either way the shop is told the date, because
+      // "it's on" without one is the thing they ring about in a month.
+      const ends = res.endsAt || res.expiresAt;
+      const until = ends ? ` until ${new Date(ends).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}` : "";
+      const term = res.period ? ` for ${res.period === "yearly" ? "a year" : "a month"}` : "";
       setCode("");
       if (res.applied) {
-        onApplied?.(`${label} is on${until}. Thank you!`);
-        setMsg({ bad: false, text: `${label} is on${until}.` });
+        onApplied?.(`${label} is on${term}${until}. Thank you!`);
+        setMsg({ bad: false, text: `${label} is on${term}${until}.` });
+      } else if (res.spent) {
+        // One code is one term. Say exactly that, and what to do next.
+        setMsg({
+          bad: true,
+          text: `That code has already been used up. Each code is good for one ${res.period === "yearly" ? "year" : "month"} \u2014 send your PIN to get a new one.`,
+        });
       } else {
-        setMsg({ bad: false, text: `That ${label} code is already on this device.` });
+        setMsg({ bad: false, text: `That ${label} code is already on this device${until}.` });
       }
     } finally {
       setBusy(false);
@@ -793,7 +869,9 @@ function CodeEntry({ t, pin, showPin = true, open: startOpen, verifyCode, refres
   return (
     <div className={`rounded-xl p-4 mb-4 ${t.insetBg}`}>
       <div className={`text-sm font-semibold ${t.textPrimary}`}>Activation code</div>
-      <p className={`text-xs mt-1 ${t.textSecondary}`}>Type the code TechDesk sent for this PIN. Be online the first time, so your month starts.</p>
+      <p className={`text-xs mt-1 ${t.textSecondary}`}>
+        Type the code TechDesk sent for this PIN. A plan code starts with {PLAN_PREFIX} and needs no internet at all.
+      </p>
       {showPin && <p className={`text-xs mt-2 ${t.textMuted}`}>
         This device&rsquo;s PIN: <span className={`font-mono font-semibold tracking-wider ${t.textPrimary}`}>{pin || "…"}</span>
       </p>}
@@ -810,7 +888,7 @@ function CodeEntry({ t, pin, showPin = true, open: startOpen, verifyCode, refres
       {msg && <p className={`text-xs mt-2 ${msg.bad ? "text-red-500" : "text-emerald-500"}`}>{msg.text}</p>}
       <button
         type="button"
-        disabled={busy || code.replace(/-/g, "").length < 12 || (/^(BUS|ENT|UPG)/.test(code) && code.replace(/-/g, "").length < 15)}
+        disabled={busy || !codeComplete(code)}
         onClick={apply}
         className={`w-full py-2.5 rounded-xl text-sm font-semibold mt-3 disabled:opacity-40 ${t.dark ? "bg-white text-black" : "bg-neutral-900 text-white"}`}
       >
