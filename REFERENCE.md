@@ -14,7 +14,7 @@ by diffing against one of them.
 | Solo (and the Android app) | `techdesk-solo` | `main` | `721cd53f` | 1.4.2 / android 1.2.0 |
 | Business | `TechDesk-version-2-build-2026-11608-567` | `claude/project-github-upload-uymhia` | `083bfd22` | 2.3.4 |
 | **Enterprise — the foundation** | `techdesk-version-2-build-2026-74215-902` | `enterprise` | `5aef23c6` | 3.3.4 |
-| Web App | `techdesk-webaapp-` | `main` | `a5759f17` | 1.0.0 |
+| Web App | `TechDesk-webaapp-` | `main` | `a5759f17` | 1.0.0 |
 | Website + HQ Web + Supabase functions | `techdesk-website-` | `main` | `e7e9e48c` | — |
 | Monitor | in the Enterprise repo, `monitor/` | `enterprise` | `5aef23c6` | 1.1.0 |
 

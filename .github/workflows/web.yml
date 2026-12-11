@@ -78,11 +78,15 @@ jobs:
           curl -sf http://127.0.0.1:4700/monitor/manifest.webmanifest >/dev/null || { echo "::error::Monitor has no manifest, so it cannot be installed"; exit 1; }
           echo "/monitor/ serves Monitor, its script and its manifest"
 
+      # TechDesk-webaapp-, with the capitals. The repository was renamed from
+      # techdesk-webaapp- and GitHub still redirects the old name, so a push
+      # to it works -- but a redirect is a courtesy, not a promise, and the
+      # name here should be the one the repository actually has.
       - name: Is publishing configured?
         id: cfg
         env:
           TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          DEPLOY_REPO: akintundeoluwaseun/techdesk-webaapp-
+          DEPLOY_REPO: akintundeoluwaseun/TechDesk-webaapp-
         run: |
           # Being set is not the same as being allowed. RELEASES_TOKEN can push
           # to the releases repository and still have no write access to this
@@ -111,7 +115,7 @@ jobs:
         if: steps.cfg.outputs.ready == 'true'
         env:
           TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          DEPLOY_REPO: akintundeoluwaseun/techdesk-webaapp-
+          DEPLOY_REPO: akintundeoluwaseun/TechDesk-webaapp-
         run: |
           git clone --depth 1 "https://x-access-token:$TOKEN@github.com/$DEPLOY_REPO.git" deploy
           cd deploy
