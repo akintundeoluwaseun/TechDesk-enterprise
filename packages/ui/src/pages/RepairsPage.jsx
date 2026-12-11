@@ -2,10 +2,12 @@ import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus, Search, FileText, MessageCircle, Trash2, ChevronRight } from "lucide-react";
 import Topbar from "../components/Topbar";
+import MobileRepairs from "../mobile/MobileRepairs";
 import NewRepairModal from "../components/NewRepairModal";
 import SignatureField from "../components/SignatureField";
 import PeriodGroup from "../components/PeriodGroup";
 import { useThemeTokens } from "../lib/ThemeContext";
+import { useIsPhone } from "../lib/useIsPhone";
 import { useSettings } from "../lib/SettingsContext";
 import { db } from "../lib/db";
 import { money } from "../lib/currency";
@@ -35,6 +37,9 @@ function formatTime(iso) {
 
 export default function RepairsPage() {
   const t = useThemeTokens();
+  // Which shell this is. Not a CSS class: the two trees would both be
+  // in the DOM, with two of every input id and every heading.
+  const phone = useIsPhone();
   const { settings } = useSettings();
   const labels = settings.labels;
   const [showModal, setShowModal] = useState(false);
@@ -261,6 +266,23 @@ export default function RepairsPage() {
   }
 
   return (
+    <>
+      {/* A phone gets its own screen; see mobile/MobileRepairs.jsx. The
+          desktop page below is unchanged. */}
+      {phone && (
+      <MobileRepairs
+        repairs={repairs}
+        labels={labels}
+        statuses={STATUSES}
+        onNew={() => setShowModal(true)}
+        onBlankTicket={() => generateBlankRepairFormPdf()}
+        onSetStatus={(repair, value) => updateField(repair.id, "status", value)}
+        onWhatsApp={sendWhatsApp}
+        onDelete={(repair) => handleDelete(repair.id)}
+      />
+      )}
+
+    {!phone && (
     <div className="flex-1 p-4 md:p-8">
       <Topbar
         title={labels.navRepairs}
@@ -332,7 +354,11 @@ export default function RepairsPage() {
         </div>
       )}
 
-      {showModal && <NewRepairModal onClose={() => setShowModal(false)} onCompleted={handleCompleted} />}
     </div>
+    )}
+
+      {/* Outside the desktop wrapper: the phone opens this too. */}
+      {showModal && <NewRepairModal onClose={() => setShowModal(false)} onCompleted={handleCompleted} />}
+    </>
   );
 }

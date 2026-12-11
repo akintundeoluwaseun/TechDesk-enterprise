@@ -2,10 +2,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus, Search, Pencil, Trash2, ChevronDown, FileSpreadsheet, PackageSearch, PackageMinus } from "lucide-react";
 import Topbar from "../components/Topbar";
+import MobileStock from "../mobile/MobileStock";
 import { openRestock } from "../lib/restock";
 import ProductModal from "../components/ProductModal";
 import SupplierReturnModal from "../components/SupplierReturnModal";
 import { useThemeTokens } from "../lib/ThemeContext";
+import { useIsPhone } from "../lib/useIsPhone";
 import { useAuth } from "../lib/AuthContext";
 import { db } from "../lib/db";
 import { rowsToCsv, downloadCsv } from "../lib/csv";
@@ -14,6 +16,9 @@ import { useSettings } from "../lib/SettingsContext";
 
 export default function InventoryPage() {
   const t = useThemeTokens();
+  // Which shell this is. Not a CSS class: the two trees would both be
+  // in the DOM, with two of every input id and every heading.
+  const phone = useIsPhone();
   const { settings } = useSettings();
   const { isAdmin } = useAuth();
   const [products, setProducts] = useState(() => db.getInventory());
@@ -139,6 +144,21 @@ export default function InventoryPage() {
   }
 
   return (
+    <>
+      {/* A phone gets its own screen; see mobile/MobileStock.jsx. The
+          desktop table below is unchanged -- and it is a table, which is
+          why it was scrolling sideways on a phone. */}
+      {phone && (
+      <MobileStock
+        products={products}
+        onNew={() => { setEditingProduct(null); setShowModal(true); }}
+        onEdit={(product) => { setEditingProduct(product); setShowModal(true); }}
+        onDelete={(product) => handleDelete(product.id)}
+        canSeeValue={isAdmin}
+      />
+      )}
+
+    {!phone && (
     <div className="flex-1 p-4 md:p-8">
       <Topbar
         title="Inventory"
@@ -351,6 +371,10 @@ export default function InventoryPage() {
         )}
       </div>
 
+    </div>
+    )}
+
+      {/* Outside the desktop wrapper: the phone opens these too. */}
       {sendingBack && (
         <SupplierReturnModal
           onClose={() => setSendingBack(false)}
@@ -367,6 +391,6 @@ export default function InventoryPage() {
           onSaved={handleSaved}
         />
       )}
-    </div>
+    </>
   );
 }

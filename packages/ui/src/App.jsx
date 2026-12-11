@@ -255,7 +255,7 @@ function Shell() {
       <AmbientGlow dark={t.dark} />
       <Sidebar onOpenActivation={() => setShowActivation(true)} />
       <MobileNav />
-      <div className="flex-1 relative pb-16 md:pb-0 min-w-0">
+      <div className="flex-1 relative pb-28 md:pb-0 min-w-0">
         <MobileAppBar onOpenActivation={() => setShowActivation(true)} />
         <Suspense fallback={null}>
           <PlanBanner />

@@ -177,3 +177,15 @@ select {
   .max-h-\[90vh\] { max-height: 90dvh; }
   .max-h-\[92vh\] { max-height: 92dvh; }
 }
+
+/* A row of filter chips scrolls sideways on a phone; the bar itself is
+   noise on a 390px screen, and on Android it overlays the chips. */
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* A sheet rises from the bottom edge. The drawer slides in from the side
+   and the dialog drops from the top; a sheet is the phone's third shape
+   and it has to come from where the thumb is. */
+@keyframes td-sheet-up { from { transform: translateY(14%); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
+.td-sheet { animation: td-sheet-up .22s cubic-bezier(.2,.8,.25,1) both; }
+@media (prefers-reduced-motion: reduce) { .td-sheet { animation: none; } }

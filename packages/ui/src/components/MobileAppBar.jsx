@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
-  Menu,
   Sun,
   Moon,
   Bell,
@@ -108,37 +107,29 @@ export default function MobileAppBar({ onOpenActivation }) {
   return (
     <>
       {/* Android 15 draws apps edge to edge, so without this the shop name
-          renders behind the clock and the battery. The bottom bar already
-          allowed for the gesture bar; the top was simply never done. It is
-          zero on a desktop, so the same header is correct in both shells. */}
+          renders behind the clock and the battery. It is zero on a desktop,
+          so the same header is correct in both shells.
+
+          Four controls used to live up here -- menu, theme, bell, avatar --
+          over a shop name and a shouty caps tagline, in 56px. On a phone
+          that is a toolbar, not a header: it competes with the page's own
+          title for the top of the screen and leaves no room for either. So
+          the tagline is gone, the theme toggle moved into More where it was
+          already duplicated, and the menu moved onto the avatar, which is
+          where a phone keeps "me and my settings". What is left is the shop
+          you are in, anything new, and you. The page under it supplies its
+          own large title. */}
       <header
         style={{ paddingTop: "env(safe-area-inset-top)" }}
-        className={`md:hidden sticky top-0 z-30 flex items-center gap-2 px-4 h-16 box-content border-b ${t.divider} ${
-          dark ? "bg-neutral-950" : "bg-white"
+        className={`md:hidden sticky top-0 z-30 flex items-center gap-2 px-5 h-14 box-content ${
+          dark ? "bg-neutral-950" : "bg-neutral-100"
         }`}
       >
-        <IconButton
-          icon={Menu}
-          label="Menu"
-          data-tour="menu-button"
-          badge={!!unseenUpdate}
-          className={t.textPrimary}
-          onClick={() => {
-            setNotifOpen(false);
-            setDrawer(true);
-          }}
-        />
-
         <div className="min-w-0 flex-1">
           <div className={`text-[15px] font-bold leading-tight truncate ${t.textPrimary}`}>
             {settings.shopName}
           </div>
-          <div className={`text-xs leading-tight truncate ${t.textMuted}`}>
-            {settings.tagline || "Repair · Sales · Accessories"}
-          </div>
         </div>
-
-        <IconButton icon={dark ? Moon : Sun} label="Toggle theme" className={t.textSecondary} onClick={toggleDark} />
 
         <IconButton
           icon={Bell}
@@ -152,13 +143,30 @@ export default function MobileAppBar({ onOpenActivation }) {
           }}
         />
 
-        <div
-          className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${
-            dark ? "bg-white text-black" : "bg-neutral-900 text-white"
-          }`}
+        {/* The avatar is the menu. It carries the tour's target because the
+            tour's first step is "tap here to open it", and this is now the
+            only thing that does. */}
+        <button
+          type="button"
+          data-tour="menu-button"
+          aria-label="Menu"
+          onClick={() => {
+            setNotifOpen(false);
+            setDrawer(true);
+          }}
+          className={`relative shrink-0 w-11 h-11 -mr-1.5 grid place-items-center`}
         >
-          {initial}
-        </div>
+          <span
+            className={`w-9 h-9 rounded-full grid place-items-center text-[13px] font-bold ${
+              dark ? "bg-white text-black" : "bg-neutral-900 text-white"
+            }`}
+          >
+            {initial}
+          </span>
+          {unseenUpdate && (
+            <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-sky-500 ring-2 ring-neutral-950" aria-hidden="true" />
+          )}
+        </button>
       </header>
 
       {notifOpen && (

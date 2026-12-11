@@ -1,32 +1,33 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import { LayoutGrid, ShoppingCart, Wrench, Box, Lock } from "lucide-react";
-import { useThemeTokens } from "../lib/ThemeContext";
 import { useAuth, canAccess } from "../lib/AuthContext";
 import { useSettings } from "../lib/SettingsContext";
 import { useLicense } from "../lib/LicenseContext";
-import { ICON, TAP } from "../lib/icons";
+import { ICON } from "../lib/icons";
+import { useMobileTokens } from "../mobile/kit";
 
 // The phone's bottom bar: the four things a shop touches all day. Everything
-// else lives in the app bar's drawer, so this stays four wide targets rather
-// than eight cramped ones.
+// else lives behind the avatar, so this stays four wide targets rather than
+// eight cramped ones.
 //
-// It used to be a 10px label under a 22px icon on a 2.5-padded row -- a web
+// It began as a 10px label under a 22px icon on a 2.5-padded row -- a web
 // page's nav, and the single loudest reason the app "doesn't look like an
-// app" on a phone. What makes a bar read as native is not decoration: it is
-// a target big enough to hit without aiming, a label you can read at arm's
-// length, and a visible answer to "which screen am I on". So: 56px of bar
-// plus the gesture inset, a 26px icon, a 12px label, and a pill that sits
-// behind the icon of the tab you are on.
+// app" on a phone. Making it bigger fixed the targets but not that: a bar
+// welded to the bottom edge, full width, with a hairline above it, is what
+// a website does. A phone app floats it: inset from the edges, rounded all
+// round, sitting over the page with the content scrolling under it. That
+// one change does more for "this is an app" than any amount of polish on
+// the icons inside it, because it is the shape you read without reading.
 const PRIMARY = [
-  { to: "/", label: "Dashboard", icon: LayoutGrid, end: true },
+  { to: "/", label: "Today", icon: LayoutGrid, end: true },
   { to: "/sales", label: "Sales", icon: ShoppingCart },
   { to: "/repairs", label: "Repairs", icon: Wrench },
-  { to: "/inventory", label: "Inventory", icon: Box },
+  { to: "/inventory", label: "Stock", icon: Box },
 ];
 
 export default function MobileNav() {
-  const t = useThemeTokens();
+  const m = useMobileTokens();
   const { settings } = useSettings();
   const { user } = useAuth();
   const { pageNeedsUpgrade } = useLicense();
@@ -37,10 +38,11 @@ export default function MobileNav() {
 
   return (
     <nav
-      className={`md:hidden fixed bottom-0 inset-x-0 z-40 flex items-stretch border-t ${t.divider} ${
-        t.dark ? "bg-neutral-950" : "bg-white"
-      }`}
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      className={`md:hidden fixed inset-x-4 z-40 flex items-stretch gap-1 p-2 rounded-[26px] ${m.floating}`}
+      style={{
+        bottom: "calc(18px + env(safe-area-inset-bottom))",
+        boxShadow: m.dark ? "0 16px 36px rgba(0,0,0,0.55)" : "0 12px 30px rgba(15,23,42,0.12)",
+      }}
       aria-label="Main"
     >
       {primary.map((item) => {
@@ -53,39 +55,38 @@ export default function MobileNav() {
             end={item.end}
             data-tour={`tab-${item.to === "/" ? "dashboard" : item.to.slice(1)}`}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 flex-1 min-w-0 pt-2 pb-2.5 text-xs font-medium ${
-                isActive ? t.textPrimary : t.textMuted
+              `relative flex-1 min-w-0 flex flex-col items-center justify-center gap-1 rounded-[19px] ${
+                isActive
+                  ? m.dark
+                    ? "bg-white/10 text-white"
+                    : "bg-neutral-900/[0.06] text-neutral-900"
+                  : m.muted
               }`
             }
-            style={{ minHeight: TAP + 16 }}
+            style={{ height: 58 }}
           >
             {({ isActive }) => (
               <>
-                {/* The pill is the "you are here", not a colour change on a
-                    10px word. It is also what gives the icon room to breathe,
-                    so the bar reads as four buttons rather than four stamps. */}
-                <span
-                  className={`relative grid place-items-center rounded-full transition-colors ${
-                    isActive ? (t.dark ? "bg-white/12" : "bg-neutral-900/8") : ""
-                  }`}
-                  style={{ width: 56, height: 30 }}
-                >
+                <span className="relative grid place-items-center">
                   <Icon
-                    style={{ width: ICON.lg, height: ICON.lg }}
-                    strokeWidth={isActive ? 2.2 : 1.8}
+                    style={{ width: ICON.lg - 2, height: ICON.lg - 2 }}
+                    strokeWidth={isActive ? 2.1 : 1.9}
                   />
-                  {/* A padlock on the corner of the icon rather than a tab that
-                      vanishes: the bar stays four wide targets either way. */}
+                  {/* A padlock on the corner of the icon rather than a tab
+                      that vanishes: the bar stays four wide targets either
+                      way, and a shop can see what paying would open. */}
                   {locked && (
                     <Lock
                       className="absolute text-amber-500"
-                      style={{ width: 13, height: 13, right: 8, top: -1 }}
+                      style={{ width: 13, height: 13, right: -7, top: -3 }}
                       strokeWidth={2.6}
                       aria-label="on a plan"
                     />
                   )}
                 </span>
-                <span className="truncate max-w-full px-0.5 leading-none">{label(item)}</span>
+                <span className="text-[11px] font-semibold leading-none truncate max-w-full px-0.5">
+                  {label(item)}
+                </span>
               </>
             )}
           </NavLink>

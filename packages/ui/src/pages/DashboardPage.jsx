@@ -11,10 +11,12 @@ import {
   ChevronRight,
 } from "lucide-react";
 import Topbar from "../components/Topbar";
+import MobileToday from "../mobile/MobileToday";
 import CountUp from "../components/CountUp";
 import Sparkline from "../components/Sparkline";
 import { useAuth } from "../lib/AuthContext";
 import { useThemeTokens } from "../lib/ThemeContext";
+import { useIsPhone } from "../lib/useIsPhone";
 import { useSettings } from "../lib/SettingsContext";
 import { db } from "../lib/db";
 import { money } from "../lib/currency";
@@ -27,6 +29,9 @@ function isToday(iso) {
 
 export default function DashboardPage() {
   const t = useThemeTokens();
+  // Which shell this is. Not a CSS class: the two trees would both be
+  // in the DOM, with two of every input id and every heading.
+  const phone = useIsPhone();
   const { settings } = useSettings();
   const labels = settings.labels;
   const navigate = useNavigate();
@@ -128,7 +133,16 @@ export default function DashboardPage() {
   const recentRepairs = repairs.slice(0, 3);
   const recentSales = sales.slice(0, 3);
 
+  // A phone gets its own screen, not this one at 390px. The desktop
+  // dashboard answers eight questions at once -- four stat tiles, three
+  // sparklines, a quick-action strip, two recent lists -- which is right
+  // on a monitor and is eight stacked cards on a phone. Today asks one
+  // question and answers it; see mobile/MobileToday.jsx. Nothing below is
+  // changed: the desktop keeps the dashboard it has.
   return (
+    <>
+      {phone && <MobileToday />}
+      {!phone && (
     <div className="flex-1 p-4 md:p-8">
       <Topbar title="Dashboard" />
 
@@ -284,6 +298,8 @@ export default function DashboardPage() {
           })}
         </div>
       </div>
-    </div>
+      </div>
+      )}
+    </>
   );
 }

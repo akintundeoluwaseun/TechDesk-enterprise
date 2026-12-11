@@ -982,7 +982,7 @@ export default function VoiceOrder() {
       `}</style>
 
       {!open && nudge && (
-        <div className="td-bubble fixed right-4 bottom-[9.5rem] md:bottom-24 z-[46] w-[min(19rem,calc(100vw-2rem))]" role="status">
+        <div className="td-bubble fixed right-4 bottom-[15.25rem] md:bottom-24 z-[46] w-[min(19rem,calc(100vw-2rem))]" role="status">
           <div className={`relative rounded-2xl rounded-br-md shadow-xl p-3 pr-8 border ${t.cardBg} ${t.divider}`}>
             <button type="button" onClick={() => setNudge(null)} aria-label="Dismiss" className={`absolute top-2 right-2 ${t.textMuted}`}><X className="w-4 h-4" /></button>
             <p className={`text-sm ${t.textPrimary}`}>{nudge.text}</p>
@@ -1003,7 +1003,7 @@ export default function VoiceOrder() {
           onPointerCancel={fabUp}
           onContextMenu={(e) => e.preventDefault()}
           aria-label={recording ? "Stop recording" : "TechDesk Assistant: tap to open, hold to talk"}
-          className={`fixed right-4 bottom-20 md:bottom-6 z-[45] w-16 h-16 rounded-full shadow-xl ring-4 ring-white/70 dark:ring-black/30 flex items-center justify-center select-none touch-none transition-transform active:scale-95 ${
+          className={`fixed right-4 bottom-[10.5rem] md:bottom-6 z-[45] w-16 h-16 rounded-full shadow-xl ring-4 ring-white/70 dark:ring-black/30 flex items-center justify-center select-none touch-none transition-transform active:scale-95 ${
             recording ? "bg-red-500 animate-pulse" : "bg-gradient-to-br from-indigo-600 to-sky-500"
           }`}
         >

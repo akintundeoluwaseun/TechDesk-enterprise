@@ -7,11 +7,13 @@ import PrintSizeModal from "../components/PrintSizeModal";
 import PeriodGroup from "../components/PeriodGroup";
 import ReturnModal from "../components/ReturnModal";
 import { useThemeTokens } from "../lib/ThemeContext";
+import { useIsPhone } from "../lib/useIsPhone";
 import { useAuth } from "../lib/AuthContext";
 import { useSettings } from "../lib/SettingsContext";
 import { db } from "../lib/db";
 import { salesSummary, groupByPeriod, visibleSales, salePaymentStatus, saleOwed } from "@techdesk/core";
 import UnpaidReceiptModal from "../components/UnpaidReceiptModal";
+import MobileSales from "../mobile/MobileSales";
 import { generateInvoicePdf } from "../lib/generateInvoicePdf";
 import { generateThermalReceiptPdf } from "../lib/generateThermalReceipt";
 import { openWhatsApp, saleMessage } from "../lib/share";
@@ -36,6 +38,9 @@ function formatDate(iso) {
 
 export default function SalesPage() {
   const t = useThemeTokens();
+  // Which shell this is. Not a CSS class: the two trees would both be
+  // in the DOM, with two of every input id and every heading.
+  const phone = useIsPhone();
   const { user, isAdmin } = useAuth();
   const { settings } = useSettings();
   const [showModal, setShowModal] = useState(false);
@@ -328,7 +333,64 @@ export default function SalesPage() {
     );
   }
 
+  // The four receipt controls, as rows in the phone's sheet. They are the
+  // same components the desktop card uses -- the plan gate, the print
+  // dialogue and the unpaid-receipt check all have to keep working -- so
+  // only the class changes, not the behaviour.
+  const sheetRow = `w-full flex items-center gap-3.5 px-4 min-h-[52px] rounded-[16px] text-[15px] font-medium text-left ${
+    t.dark ? "text-neutral-200 bg-neutral-800 border border-white/[0.06]" : "text-neutral-800 bg-neutral-50 border border-neutral-200"
+  }`;
+  function mobileReceiptActions(sale) {
+    return (
+      <>
+        <LockedButton
+          feature="receiptShare"
+          title="WhatsApp"
+          onClick={() => withPaidCheck(sale, "send", () => sendWhatsApp(sale))}
+          className={sheetRow}
+        >
+          <MessageCircle className="w-[21px] h-[21px] shrink-0" /> Send on WhatsApp
+        </LockedButton>
+        <PrintButton onPrint={() => withPaidCheck(sale, "print", () => setPrinting(sale))} className={sheetRow}>
+          <Printer className="w-[21px] h-[21px] shrink-0" /> Print the receipt
+        </PrintButton>
+        <PdfSaveButton
+          title="Save A4"
+          onSave={() => withPaidCheck(sale, "print", () => generateInvoicePdf(sale))}
+          className={sheetRow}
+        >
+          <FileText className="w-[21px] h-[21px] shrink-0" /> Save as A4
+        </PdfSaveButton>
+        <PdfSaveButton
+          title="Save 58mm"
+          onSave={() => withPaidCheck(sale, "print", () => generateThermalReceiptPdf(sale))}
+          className={sheetRow}
+        >
+          <Receipt className="w-[21px] h-[21px] shrink-0" /> Save for the 58mm printer
+        </PdfSaveButton>
+      </>
+    );
+  }
+
   return (
+    <>
+      {/* A phone gets its own screen; see mobile/MobileSales.jsx. The
+          desktop page below is unchanged -- same cards, same controls --
+          it simply stops being what a phone is shown. */}
+      {phone && (
+      <MobileSales
+        sales={sales}
+        statuses={PAYMENT_STATUSES}
+        onNew={startSale}
+        onEdit={(sale) => { setEditingSale(sale); setShowModal(true); }}
+        onReturn={(sale) => setReturning(sale)}
+        onDelete={handleDelete}
+        onSetStatus={updatePaymentStatus}
+        renderActions={mobileReceiptActions}
+      />
+      )}
+
+    {!phone && (
     <div className="flex-1 p-4 md:p-8">
       <Topbar
         title="Sales"
@@ -404,6 +466,12 @@ export default function SalesPage() {
         </p>
       )}
 
+    </div>
+    )}
+
+      {/* The modals live outside the desktop wrapper: a phone opens every
+          one of them too, and inside a `hidden md:block` they would simply
+          never render. */}
       {returning && (
         <ReturnModal
           sale={returning}
@@ -447,6 +515,6 @@ export default function SalesPage() {
           onCompleted={handleCompleted}
         />
       )}
-    </div>
+    </>
   );
 }
