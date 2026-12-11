@@ -10,7 +10,7 @@ import { ThemeProvider } from "../lib/ThemeContext";
 import { AuthProvider } from "../lib/AuthContext";
 import { SettingsProvider } from "../lib/SettingsContext";
 import { LicenseProvider } from "../lib/LicenseContext";
-import { HelpProvider } from "../lib/HelpContext";
+import { HelpProvider, useHelp } from "../lib/HelpContext";
 import { useIsPhone, PHONE_MAX } from "../lib/useIsPhone";
 import { TAP } from "../lib/icons";
 
@@ -166,5 +166,28 @@ describe("the pages themselves", () => {
     const desktopEnds = src.indexOf("    )}");
     expect(desktopEnds).toBeGreaterThan(0);
     expect(src.indexOf("{showModal && (")).toBeGreaterThan(desktopEnds);
+  });
+});
+
+describe("what a phone is shown on launch", () => {
+  // The tutorial opened on every startup until someone found the tick box
+  // inside it. On a desktop it is a panel beside the app; on a phone it is
+  // the whole screen in front of a shop that opened the app to sell
+  // something.
+  function Probe() {
+    const { open } = useHelp();
+    return <span data-testid="tutorial">{open ? "open" : "shut"}</span>;
+  }
+
+  it("does not put the tutorial over the app on a phone", () => {
+    setWidth(true);
+    render(<HelpProvider><Probe /></HelpProvider>);
+    expect(screen.getByTestId("tutorial").textContent).toBe("shut");
+  });
+
+  it("still opens it on a desktop, where it has somewhere to sit", () => {
+    setWidth(false);
+    render(<HelpProvider><Probe /></HelpProvider>);
+    expect(screen.getByTestId("tutorial").textContent).toBe("open");
   });
 });

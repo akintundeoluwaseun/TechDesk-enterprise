@@ -289,8 +289,14 @@ export default function NewSaleModal({ sale, onClose, onCompleted }) {
   }
 
   return (
-    <div className="td-overlay fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-6 overflow-y-auto">
-      <div className={`w-full max-w-xl rounded-2xl mt-10 mb-10 ${t.cardBg}`}>
+    <div
+      // On a phone this is a sheet: up from the bottom edge, full width,
+      // top corners rounded. A centred card with a 24px gutter all round
+      // is a desktop dialogue, and at 390px it spends a seventh of the
+      // screen on margin.
+      className="td-overlay fixed inset-0 z-50 flex items-end md:items-start justify-center bg-black/60 p-0 md:p-6 overflow-y-auto"
+    >
+      <div className={`w-full max-w-xl rounded-t-[28px] md:rounded-2xl mt-0 md:mt-10 mb-0 md:mb-10 max-h-[94vh] md:max-h-none overflow-y-auto md:overflow-visible pb-[env(safe-area-inset-bottom)] md:pb-0 ${t.cardBg}`}>
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
           <h2 className={`text-xl font-bold ${t.textPrimary}`}>{isEdit ? "Edit Sale" : "New Sale"}</h2>
           <button onClick={onClose} className={t.textMuted}>

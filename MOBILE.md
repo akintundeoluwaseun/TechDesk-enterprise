@@ -77,13 +77,25 @@ own card.
     green for settled. Only the structure changed.
 15. **The assistant button moved above the floating bar** instead of
     sitting on top of it.
+16. **The forms are sheets on a phone.** New Sale, New Repair, Add Product
+    and Add Customer come up from the bottom edge, full width, top corners
+    rounded, clearing the gesture bar. They were centred cards with a 24px
+    gutter all round, which at 390px spends a seventh of the screen on
+    margin. The forms themselves are untouched.
+17. **The tutorial no longer opens itself on a phone.** It opened on every
+    single launch until someone found the "don't show this on startup"
+    tick inside it -- eight paragraphs in front of a shop that opened the
+    app to ring up a sale. It is still in the menu, and the guided tour
+    still offers itself.
 
 ## Still open
 
-- The first-run pile-up: "How to use TechDesk", the guided tour, the
-  what's-new modal and the assistant can all appear over an empty app.
-  Nothing here fixed that; it needs a decision about what a shop sees
-  first.
+- The first-run pile-up is only half dealt with. The tutorial no longer
+  auto-opens on a phone (16, 17 above), but the guided tour, the
+  what's-new modal, the "put your name on your receipts" prompt and the
+  assistant can still queue up one after another on a shop's first
+  evening. What a new shop should see first, in order, is a decision for
+  the owner.
 - Customers, Reports, Activity and Settings are still the desktop pages at
   phone width. They are not daily screens, which is why they were left.
 - The phone's New Sale is still the desktop modal. The design canvas
