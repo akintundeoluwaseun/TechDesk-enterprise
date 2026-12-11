@@ -11,19 +11,24 @@ html, body, #root {
   margin: 0;
 }
 
-/* The whole app a touch smaller than the browser's 16px: everything here is
-   sized in rem, so text, buttons and spacing all come down together by a
-   little and more fits on a phone screen, without anything getting tiny. */
+/* The browser's own 16px, and no shrinking.
+ *
+ * This used to be 15px, and 14px on phones -- the whole app scaled to 87.5%
+ * on the device it is used on most. Everything here is sized in rem, so that
+ * one line shrank text, padding, gaps, button heights and tap targets
+ * together: a 12px label rendered at 10.5px, a 44px button at 38px. The
+ * comment that was here said it let "more fit on a phone screen", and it
+ * did -- that is the desktop instinct, and on a phone it is backwards. A
+ * phone wants fewer, bigger things, not more smaller ones, and shrinking a
+ * laptop layout to fit is exactly what makes an app feel like a shrunk
+ * laptop.
+ *
+ * Anything that genuinely needs to be denser should ask for it in that one
+ * place, not be taken out of every thumb in the app. */
 html {
-  font-size: 15px;
+  font-size: 16px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-}
-
-/* Phones: a step smaller again, so a whole screen of the app fits without
-   scrolling sideways or squinting -- the web app on an iPhone especially. */
-@media (max-width: 480px) {
-  html { font-size: 14px; }
 }
 
 body {

@@ -5,10 +5,19 @@ import { useThemeTokens } from "../lib/ThemeContext";
 import { useAuth, canAccess } from "../lib/AuthContext";
 import { useSettings } from "../lib/SettingsContext";
 import { useLicense } from "../lib/LicenseContext";
+import { ICON, TAP } from "../lib/icons";
 
 // The phone's bottom bar: the four things a shop touches all day. Everything
 // else lives in the app bar's drawer, so this stays four wide targets rather
 // than eight cramped ones.
+//
+// It used to be a 10px label under a 22px icon on a 2.5-padded row -- a web
+// page's nav, and the single loudest reason the app "doesn't look like an
+// app" on a phone. What makes a bar read as native is not decoration: it is
+// a target big enough to hit without aiming, a label you can read at arm's
+// length, and a visible answer to "which screen am I on". So: 56px of bar
+// plus the gesture inset, a 26px icon, a 12px label, and a pill that sits
+// behind the icon of the tab you are on.
 const PRIMARY = [
   { to: "/", label: "Dashboard", icon: LayoutGrid, end: true },
   { to: "/sales", label: "Sales", icon: ShoppingCart },
@@ -36,6 +45,7 @@ export default function MobileNav() {
     >
       {primary.map((item) => {
         const Icon = item.icon;
+        const locked = pageNeedsUpgrade?.(item.to);
         return (
           <NavLink
             key={item.to}
@@ -43,24 +53,41 @@ export default function MobileNav() {
             end={item.end}
             data-tour={`tab-${item.to === "/" ? "dashboard" : item.to.slice(1)}`}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 flex-1 min-w-0 py-2.5 text-[10px] font-medium ${
+              `flex flex-col items-center justify-center gap-1 flex-1 min-w-0 pt-2 pb-2.5 text-xs font-medium ${
                 isActive ? t.textPrimary : t.textMuted
               }`
             }
+            style={{ minHeight: TAP + 16 }}
           >
-            <span className="relative shrink-0">
-              <Icon className="w-[22px] h-[22px]" strokeWidth={1.9} />
-              {/* A padlock on the corner of the icon rather than a tab that
-                  vanishes: the bar stays four wide targets either way. */}
-              {pageNeedsUpgrade?.(item.to) && (
-                <Lock
-                  className="w-3 h-3 absolute -right-1.5 -top-1 text-amber-500"
-                  strokeWidth={2.6}
-                  aria-label="on a plan"
-                />
-              )}
-            </span>
-            <span className="truncate max-w-full px-0.5">{label(item)}</span>
+            {({ isActive }) => (
+              <>
+                {/* The pill is the "you are here", not a colour change on a
+                    10px word. It is also what gives the icon room to breathe,
+                    so the bar reads as four buttons rather than four stamps. */}
+                <span
+                  className={`relative grid place-items-center rounded-full transition-colors ${
+                    isActive ? (t.dark ? "bg-white/12" : "bg-neutral-900/8") : ""
+                  }`}
+                  style={{ width: 56, height: 30 }}
+                >
+                  <Icon
+                    style={{ width: ICON.lg, height: ICON.lg }}
+                    strokeWidth={isActive ? 2.2 : 1.8}
+                  />
+                  {/* A padlock on the corner of the icon rather than a tab that
+                      vanishes: the bar stays four wide targets either way. */}
+                  {locked && (
+                    <Lock
+                      className="absolute text-amber-500"
+                      style={{ width: 13, height: 13, right: 8, top: -1 }}
+                      strokeWidth={2.6}
+                      aria-label="on a plan"
+                    />
+                  )}
+                </span>
+                <span className="truncate max-w-full px-0.5 leading-none">{label(item)}</span>
+              </>
+            )}
           </NavLink>
         );
       })}

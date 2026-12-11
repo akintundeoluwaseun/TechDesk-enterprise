@@ -29,6 +29,7 @@ import { useLicense } from "../lib/LicenseContext";
 import { tierLabel } from "../lib/tier";
 import { useHelp } from "../lib/HelpContext";
 import MoreSheet, { moreItems } from "./MoreSheet";
+import IconButton from "./IconButton";
 import { searchEverything } from "../lib/searchAll";
 import { notificationFeed, notifStyle, timeAgo, isUnread, unreadCount } from "../lib/notifications";
 import { IS_ANDROID_APP, IS_DESKTOP_APP } from "../lib/platform";
@@ -112,47 +113,44 @@ export default function MobileAppBar({ onOpenActivation }) {
           zero on a desktop, so the same header is correct in both shells. */}
       <header
         style={{ paddingTop: "env(safe-area-inset-top)" }}
-        className={`md:hidden sticky top-0 z-30 flex items-center gap-3 px-4 h-14 box-content border-b ${t.divider} ${
+        className={`md:hidden sticky top-0 z-30 flex items-center gap-2 px-4 h-16 box-content border-b ${t.divider} ${
           dark ? "bg-neutral-950" : "bg-white"
         }`}
       >
-        <button
+        <IconButton
+          icon={Menu}
+          label="Menu"
+          data-tour="menu-button"
+          badge={!!unseenUpdate}
+          className={t.textPrimary}
           onClick={() => {
             setNotifOpen(false);
             setDrawer(true);
           }}
-          aria-label="Menu"
-          data-tour="menu-button"
-          className={`relative ${t.textPrimary}`}
-        >
-          <Menu className="w-6 h-6" />
-          {unseenUpdate && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-sky-500" />}
-        </button>
+        />
 
         <div className="min-w-0 flex-1">
           <div className={`text-[15px] font-bold leading-tight truncate ${t.textPrimary}`}>
             {settings.shopName}
           </div>
-          <div className={`text-[11px] leading-tight truncate ${t.textMuted}`}>
+          <div className={`text-xs leading-tight truncate ${t.textMuted}`}>
             {settings.tagline || "Repair · Sales · Accessories"}
           </div>
         </div>
 
-        <button onClick={toggleDark} aria-label="Toggle theme" className={t.textSecondary}>
-          {dark ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
-        </button>
+        <IconButton icon={dark ? Moon : Sun} label="Toggle theme" className={t.textSecondary} onClick={toggleDark} />
 
-        <button
+        <IconButton
+          icon={Bell}
+          label="Notifications"
+          badge={unread > 0}
+          badgeClass="bg-blue-500"
+          className={t.textSecondary}
           onClick={() => {
             setDrawer(false);
             setNotifOpen((o) => !o);
           }}
-          aria-label="Notifications"
-          className={`relative ${t.textSecondary}`}
-        >
-          <Bell className="w-5 h-5" />
-          {unread > 0 && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-blue-500" />}
-        </button>
+        />
 
         <div
           className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${
