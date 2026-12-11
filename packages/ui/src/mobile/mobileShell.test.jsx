@@ -158,6 +158,15 @@ describe("the pages themselves", () => {
     }
   });
 
+  it("hand the phone screen only the sales this user may see", () => {
+    // visibleSales gives a worker the day and the owner the lot. The
+    // phone screen gets its own list, so passing it the raw one would
+    // undo that without anything failing.
+    const src = read("SalesPage.jsx");
+    expect(src).toMatch(/sales=\{visible\}/);
+    expect(src).not.toMatch(/sales=\{sales\}/);
+  });
+
   it("keep their modals out of the desktop-only branch", () => {
     // A modal inside `{!phone && ...}` simply never opens on a phone --
     // which is how the upgrade screen went missing from Android once

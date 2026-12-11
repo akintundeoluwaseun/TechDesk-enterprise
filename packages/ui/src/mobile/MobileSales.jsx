@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Search, Plus, ShoppingCart, Pencil, Trash2, Undo2 } from "lucide-react";
+import { Search, Plus, ShoppingCart, Pencil, Trash2, Undo2, Lock } from "lucide-react";
 import { Screen, ScreenTitle, Surface, Chip, FilterRow, BottomAction, FadeOut, Empty, Sheet, SheetAction, useMobileTokens } from "./kit";
 import { useSettings } from "../lib/SettingsContext";
 import { money } from "../lib/currency";
@@ -32,7 +32,7 @@ const clock = (iso) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digi
  * whether the money came in. Everything you can do to a sale is one tap
  * away in a sheet, one action per row, delete last and in red.
  */
-export default function MobileSales({ sales, onNew, onEdit, onReturn, onDelete, onSetStatus, renderActions, statuses = [] }) {
+export default function MobileSales({ sales, hiddenCount = 0, onNew, onEdit, onReturn, onDelete, onSetStatus, renderActions, statuses = [] }) {
   const m = useMobileTokens();
   const { settings } = useSettings();
   const [range, setRange] = useState("today");
@@ -141,6 +141,14 @@ export default function MobileSales({ sales, onNew, onEdit, onReturn, onDelete, 
                 </button>
               );
             })
+          )}
+
+          {hiddenCount > 0 && (
+            <p className={`flex items-center justify-center gap-2 mt-5 text-[12px] ${m.muted}`}>
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              {hiddenCount} older sale{hiddenCount === 1 ? "" : "s"}{" "}
+              {hiddenCount === 1 ? "is" : "are"} kept for the owner. Nothing is lost.
+            </p>
           )}
         </div>
       </Screen>

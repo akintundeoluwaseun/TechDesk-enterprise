@@ -379,7 +379,11 @@ export default function SalesPage() {
           it simply stops being what a phone is shown. */}
       {phone && (
       <MobileSales
-        sales={sales}
+        // What this user may see, not every sale on the device: a worker
+        // gets the day, the owner gets the lot. Handing the phone screen
+        // the raw list would have quietly undone visibleSales.
+        sales={visible}
+        hiddenCount={hiddenCount}
         statuses={PAYMENT_STATUSES}
         onNew={startSale}
         onEdit={(sale) => { setEditingSale(sale); setShowModal(true); }}
