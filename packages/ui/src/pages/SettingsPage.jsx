@@ -2,6 +2,8 @@ import React from "react";
 import { useSearchParams } from "react-router-dom";
 import Topbar from "../components/Topbar";
 import { useThemeTokens } from "../lib/ThemeContext";
+// The tab strip was the last 38px control on a phone.
+import { TAP } from "../lib/icons";
 import ShopTab from "./settings/ShopTab";
 import DeviceTab from "./settings/DeviceTab";
 import PlanTab from "./settings/PlanTab";
@@ -93,6 +95,7 @@ export default function SettingsPage() {
             key={x.key}
             data-tour={`settings-tab-${x.key}`}
             onClick={() => selectTab(x.key)}
+            style={{ minHeight: TAP }}
             className={`px-4 md:px-5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
               tab === x.key ? `${t.cardBg} ${t.textPrimary}` : t.textSecondary
             }`}

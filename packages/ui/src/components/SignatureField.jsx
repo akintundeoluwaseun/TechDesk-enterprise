@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { PenLine, X } from "lucide-react";
 import { useThemeTokens } from "../lib/ThemeContext";
+import { TAP } from "../lib/icons";
 import SignaturePad from "./SignaturePad";
 
 /**
@@ -19,16 +20,24 @@ export default function SignatureField({ value, onChange, label = "Customer sign
       {value ? (
         <div className={`flex items-center gap-3 rounded-xl p-3 ${t.insetBg}`}>
           <img src={value} alt={label} className="h-12 w-28 object-contain rounded bg-white" />
-          <button type="button" onClick={() => setOpen(true)} className={`text-sm font-medium ${t.textSecondary}`}>
+          {/* Both of these were the glyph or the word itself: a target a
+              thumb has to aim at. */}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            style={{ minHeight: TAP }}
+            className={`px-3 -mx-1 text-sm font-medium ${t.textSecondary}`}
+          >
             Change
           </button>
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="ml-auto text-red-500"
+            style={{ minHeight: TAP, minWidth: TAP }}
+            className="ml-auto grid place-items-center text-red-500"
             aria-label="Remove signature"
           >
-            <X className="w-4 h-4" />
+            <X className="w-[18px] h-[18px]" />
           </button>
         </div>
       ) : (

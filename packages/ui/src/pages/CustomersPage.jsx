@@ -77,7 +77,7 @@ export default function CustomersPage() {
               setEditing(null);
               setShowModal(true);
             }}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold ${
+            className={`flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold ${
               t.dark ? "bg-white text-black" : "bg-neutral-900 text-white"
             }`}
           >

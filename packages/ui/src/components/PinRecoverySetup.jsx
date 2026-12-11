@@ -120,7 +120,7 @@ export default function PinRecoverySetup() {
           <>
             <button
               onClick={handleSave}
-              className={`px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
+              className={`min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
             >
               Save questions
             </button>
@@ -137,7 +137,7 @@ export default function PinRecoverySetup() {
           <>
             <button
               onClick={() => setEditing(true)}
-              className={`px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
+              className={`min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
             >
               Change questions
             </button>

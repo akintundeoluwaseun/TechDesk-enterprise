@@ -172,7 +172,7 @@ export default function DeviceTab() {
             }
             window.techdesk.showNetworkQr(network.url);
           }}
-          className={`mt-4 flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
+          className={`mt-4 flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
         >
           <QrCode className="w-4 h-4" /> Show connection QR
         </button>

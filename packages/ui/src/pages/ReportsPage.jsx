@@ -60,14 +60,14 @@ export default function ReportsPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={handleDownloadCsv}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
+              className={`flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
             >
               <FileSpreadsheet className="w-4 h-4" /> Export CSV
             </button>
             <button
               data-tour="report-download"
               onClick={handleDownload}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
+              className={`flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
             >
               <Download className="w-4 h-4" /> Download report
             </button>
@@ -80,7 +80,7 @@ export default function ReportsPage() {
           <button
             key={f.key}
             onClick={() => setFilter(f.key)}
-            className={`px-4 py-2 rounded-full text-sm font-medium ${
+            className={`min-h-[44px] px-4 py-2 rounded-full text-sm font-medium ${
               filter === f.key
                 ? t.dark
                   ? "bg-white text-black"

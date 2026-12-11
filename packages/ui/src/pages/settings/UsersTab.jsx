@@ -498,7 +498,7 @@ export default function UsersTab() {
           <button
             onClick={handleAddUser}
             disabled={atLimit}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold mb-6 ${t.pillBg} ${
+            className={`flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold mb-6 ${t.pillBg} ${
               atLimit ? "opacity-60 cursor-not-allowed" : ""
             }`}
           >

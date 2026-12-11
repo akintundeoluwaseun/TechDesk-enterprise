@@ -64,8 +64,12 @@ own card.
     rather than a red dot on seven rows you have to find, and the count is
     the right-hand column. The desktop table was 457px wide in a 412px
     viewport -- it was scrolling sideways.
-11. **Every control is at least 44px.** The filter chips and segmented
-    controls were the last 34-38px offenders.
+11. **Every control is at least 44px**, on every page a phone can reach --
+    not only the four redesigned ones. The settings tab strip, the report
+    period filters, every Topbar action pill and the signature field were
+    the last 34-42px offenders. Measured on a Pixel 7: Today, Sales,
+    Repairs, Stock, Settings, Customers, Reports and Activity all come
+    back with none.
 12. **Empty states say what to do.** A new shop used to meet four tiles of
     0 and two empty lists; Today now says what will appear and why, and the
     bar chart does not draw seven empty stubs under a zero.

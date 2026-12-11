@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
 import { useThemeTokens } from "../lib/ThemeContext";
+import { TAP } from "../lib/icons";
 import { useCloseOnBack } from "../lib/useCloseOnBack";
 
 /**
@@ -104,7 +105,8 @@ export function SettingsRow({ title, value, description, onOpen, actionLabel = "
         </div>
         <button
           onClick={onOpen}
-          className={`shrink-0 px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
+          style={{ minHeight: TAP }}
+          className={`shrink-0 px-4 rounded-full text-sm font-semibold ${t.pillBg}`}
         >
           {actionLabel}
         </button>

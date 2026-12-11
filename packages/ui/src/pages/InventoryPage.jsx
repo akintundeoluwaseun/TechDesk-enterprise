@@ -181,20 +181,20 @@ export default function InventoryPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={openRestock}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
+              className={`flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
             >
               <PackageSearch className="w-4 h-4" /> Restock planner
             </button>
             <button
               onClick={() => setSendingBack(true)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
+              className={`flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
             >
               <PackageMinus className="w-4 h-4" /> Send back
             </button>
             <button
               data-tour="page-export"
               onClick={handleExportCsv}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
+              className={`flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold ${t.pillBg}`}
             >
               <FileSpreadsheet className="w-4 h-4" /> {tab === "low-stock" ? "Export restock list" : "Export CSV"}
             </button>
@@ -204,7 +204,7 @@ export default function InventoryPage() {
                 setEditingProduct(null);
                 setShowModal(true);
               }}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold ${
+              className={`flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-full text-sm font-semibold ${
                 t.dark ? "bg-white text-black" : "bg-neutral-900 text-white"
               }`}
             >
