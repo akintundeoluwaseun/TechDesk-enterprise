@@ -198,10 +198,29 @@ pages", and "if I click on subscribe, it will not just show a long list."
     that has been offline. And a phone is not told its features are open
     "on this computer".
 
+35. **Settings is a list you tap into, not five tabs in a strip.**
+    `mobile/MobileSettings.jsx`. Shop, Users, Device, Plan, Account asked
+    you to guess which of five drawers a thing was in, from one word,
+    before you could look in any of them. Now each row says in a line what
+    is behind it -- Your shop, Staff, This device, Your plan, Account --
+    and opens on its own screen with a back arrow. The sections themselves
+    are the same components the desktop renders: rewriting 1,800 lines of
+    forms twice is how two shells drift apart.
+36. **A desktop section, raised to a thumb.** Those forms come out at 42px
+    inputs, 36px pill buttons and 20px contact links on a phone. One CSS
+    rule scoped to the phone Settings screen (`.td-touch`, in index.css)
+    puts a 44px floor under every control inside one, and gives their
+    cards the phone's own white-on-grey surface and padding instead of a
+    pale card on a pale page. No desktop card anywhere changes.
+37. **The assistant's bubble sits above the bar, not in the middle of a
+    form.** It was 168px up, which on the Settings page put it across the
+    Email field. The floating bar's top edge is about 116px with the safe
+    area, so it belongs just above that.
+
 ## Still open
 
-- Activity and Settings are still the desktop pages at phone width. They
-  are not daily screens, which is why they were left.
+- Activity is still the desktop page at phone width. It is not a daily
+  screen, which is why it was left.
 - The first-run order is better but not settled: the guided tour, the
   what's-new modal and the "put your name on your receipts" prompt can
   still follow one another on a shop's first evening. They queue rather

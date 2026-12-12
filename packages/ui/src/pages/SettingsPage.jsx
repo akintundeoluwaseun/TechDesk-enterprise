@@ -9,6 +9,8 @@ import DeviceTab from "./settings/DeviceTab";
 import PlanTab from "./settings/PlanTab";
 import UpgradeLock from "../components/UpgradeLock";
 import { IS_ANDROID_APP } from "../lib/platform";
+import { useIsPhone } from "../lib/useIsPhone";
+import MobileSettings from "../mobile/MobileSettings";
 
 // Every tab is here, in every install, for every shop.
 //
@@ -62,6 +64,7 @@ const TABS = ALL_TABS.filter((tab) => !(tab.counterOnly && IS_ANDROID_APP));
 
 export default function SettingsPage() {
   const t = useThemeTokens();
+  const phone = useIsPhone();
 
   // The tab lives in the URL so search can land on one directly -- a result
   // for "Connect to HQ" that dropped you on Shop to go hunting for it would
@@ -80,6 +83,38 @@ export default function SettingsPage() {
     // replace: clicking through tabs should not mean as many taps of Back
     // to leave Settings.
     setParams(key === "shop" ? {} : { tab: key }, { replace: true });
+  }
+
+  const panel = (
+    <React.Suspense fallback={null}>
+      {active.feature ? (
+        <UpgradeLock feature={active.feature} title={active.title} what={active.what}>
+          <Active />
+        </UpgradeLock>
+      ) : (
+        <Active />
+      )}
+    </React.Suspense>
+  );
+
+  // A phone does not get a strip of five one-word tabs. See
+  // mobile/MobileSettings.jsx for why, and for the list that replaced it.
+  // `tab` still lives in the URL either way, so a search result that points
+  // at a section lands on it, and Back steps out of it.
+  if (phone) {
+    return (
+      <MobileSettings
+        tabs={TABS}
+        // Nothing is "open" until the shop taps a row: ?tab= absent means
+        // the list itself, not Shop. On a desktop there is no such state --
+        // a tab strip always has one tab selected.
+        tab={TABS.some((x) => x.key === requested) ? requested : null}
+        onSelect={(key) => setParams({ tab: key }, { replace: false })}
+        onBack={() => setParams({}, { replace: false })}
+      >
+        <div data-tour="settings-panel">{panel}</div>
+      </MobileSettings>
+    );
   }
 
   return (
@@ -106,17 +141,7 @@ export default function SettingsPage() {
       </div>
       </div>
 
-      <div data-tour="settings-panel">
-      <React.Suspense fallback={null}>
-        {active.feature ? (
-          <UpgradeLock feature={active.feature} title={active.title} what={active.what}>
-            <Active />
-          </UpgradeLock>
-        ) : (
-          <Active />
-        )}
-      </React.Suspense>
-      </div>
+      <div data-tour="settings-panel">{panel}</div>
     </div>
   );
 }

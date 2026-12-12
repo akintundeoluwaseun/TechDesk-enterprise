@@ -189,3 +189,48 @@ select {
 @keyframes td-sheet-up { from { transform: translateY(14%); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
 .td-sheet { animation: td-sheet-up .22s cubic-bezier(.2,.8,.25,1) both; }
 @media (prefers-reduced-motion: reduce) { .td-sheet { animation: none; } }
+
+/* A desktop section, rendered on a phone.
+ *
+ * The five Settings sections are the same components on both shells --
+ * rewriting 1,800 lines of forms twice is how the two drift apart. What
+ * a phone needs from them is not a different layout but a bigger target:
+ * their inputs come out 42px, their pill buttons 36px, their contact
+ * links 20px, all of them under the 44px floor Apple and Google both
+ * publish. This raises the floor for the controls inside one, and only
+ * inside one.
+ *
+ * min-height only ever grows a box, so a control already at or above 44
+ * is untouched, and an inline link inside a paragraph is a non-replaced
+ * inline element, which min-height does not apply to at all. */
+@media (max-width: 767px) {
+  .td-touch input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .td-touch select,
+  .td-touch textarea,
+  .td-touch button,
+  .td-touch a[href] {
+    min-height: 44px;
+  }
+}
+
+/* And the section's own cards, which are a desktop's: 24px of padding
+ * inside a page that already has 16px, and a pale grey card on a pale
+ * grey page, which at arm's length in a shop is no card at all. On a
+ * phone they take the phone's own surface -- white on the grey ground,
+ * one hairline, the kit's radius -- so a section looks like the rest of
+ * the app instead of a desktop panel shrunk down. Scoped to .td-touch,
+ * so no desktop card anywhere changes. */
+@media (max-width: 767px) {
+  .td-touch .rounded-2xl {
+    padding: 1rem;
+    border-radius: 22px;
+    background: #fff;
+    border: 1px solid rgb(229 231 235 / 0.8);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  }
+  .dark .td-touch .rounded-2xl {
+    background: rgb(23 23 23);
+    border: 1px solid rgb(255 255 255 / 0.07);
+    box-shadow: none;
+  }
+}
