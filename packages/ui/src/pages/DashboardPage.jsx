@@ -82,7 +82,7 @@ export default function DashboardPage() {
     {
       label: "Sales Today",
       value: <CountUp value={salesTodayTotal} format={(n) => money(n, settings)} />,
-      sub: `${salesToday.length} transactions`,
+      sub: `${salesToday.length} sale${salesToday.length === 1 ? "" : "s"} rung up`,
       spark: salesByDay,
       sparkColor: "#3b82f6",
       icon: ShoppingCart,
@@ -93,7 +93,7 @@ export default function DashboardPage() {
     {
       label: `In ${labels.ticketSingular}`,
       value: <CountUp value={inRepair} />,
-      sub: "View all",
+      sub: "on the bench now",
       spark: repairsByDay,
       sparkColor: "#10b981",
       icon: Wrench,
@@ -104,7 +104,7 @@ export default function DashboardPage() {
     {
       label: "Completed",
       value: <CountUp value={completedToday} />,
-      sub: "Today",
+      sub: "finished today",
       spark: doneByDay,
       sparkColor: "#8b5cf6",
       icon: CheckCircle2,
@@ -115,7 +115,7 @@ export default function DashboardPage() {
     {
       label: "Low Stock",
       value: <CountUp value={lowStock} />,
-      sub: "View items",
+      sub: "need reordering",
       icon: Box,
       iconBg: t.dark ? "bg-white/5" : "bg-orange-100",
       iconColor: t.dark ? "text-white" : "text-orange-500",
@@ -180,17 +180,30 @@ export default function DashboardPage() {
         {stats.map((s) => {
           const Icon = s.icon;
           return (
-            <button key={s.label} onClick={s.onClick} className={`td-lift rounded-2xl p-3.5 md:p-5 relative text-left ${t.cardBg}`}>
-              <ArrowUpRight className={`absolute top-3.5 right-3.5 md:top-5 md:right-5 w-3.5 h-3.5 md:w-4 md:h-4 ${t.textMuted}`} />
-              <div className={`w-9 h-9 md:w-11 md:h-11 rounded-full flex items-center justify-center mb-2.5 md:mb-4 ${s.iconBg}`}>
-                <Icon className={`w-[18px] h-[18px] md:w-5 md:h-5 ${s.iconColor}`} />
+            <button
+              key={s.label}
+              onClick={s.onClick}
+              className={`td-lift group rounded-2xl p-3.5 md:p-5 text-left flex flex-col ${t.cardBg}`}
+            >
+              <div className="flex items-start justify-between mb-2.5 md:mb-4">
+                <span className={`w-9 h-9 md:w-11 md:h-11 rounded-full grid place-items-center ${s.iconBg}`}>
+                  <Icon className={`w-[18px] h-[18px] md:w-5 md:h-5 ${s.iconColor}`} />
+                </span>
+                <ArrowUpRight
+                  className={`w-4 h-4 shrink-0 transition-colors ${t.textMuted} group-hover:text-neutral-900 dark:group-hover:text-white`}
+                  aria-hidden="true"
+                />
               </div>
-              <div className={`text-[12px] md:text-sm ${t.textSecondary} mb-0.5 md:mb-1`}>{s.label}</div>
-              <div className={`text-xl md:text-3xl font-bold ${t.textPrimary} mb-0.5 md:mb-1 truncate`}>{s.value}</div>
-              <div className={`text-[11px] md:text-sm ${t.textMuted} truncate pr-16 md:pr-24`}>{s.sub}</div>
-              {s.spark && (
-                <Sparkline data={s.spark} color={s.sparkColor} className="absolute bottom-3.5 right-3.5 md:bottom-5 md:right-5 w-14 h-7 md:w-20 md:h-9" />
-              )}
+              <div className={`text-[12px] md:text-[13px] ${t.textSecondary}`}>{s.label}</div>
+              <div className={`text-xl md:text-[30px] font-bold tabular-nums leading-tight tracking-[-0.02em] truncate ${t.textPrimary}`}>
+                {s.value}
+              </div>
+              <div className={`text-[11px] md:text-[13px] mt-0.5 truncate ${t.textMuted}`}>{s.sub}</div>
+              {/* A fixed slot, so a card with no trend to show lines up
+                  with the three that have one instead of standing short. */}
+              <div className="mt-3 md:mt-4 h-7 md:h-9">
+                {s.spark && <Sparkline data={s.spark} color={s.sparkColor} className="w-full h-full" />}
+              </div>
             </button>
           );
         })}

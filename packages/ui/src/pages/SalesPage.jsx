@@ -198,79 +198,94 @@ export default function SalesPage() {
 
   function renderSaleCard(sale) {
     return (
-      <div key={sale.id} className={`rounded-2xl p-4 ${t.cardBg}`}>
-        <div className="flex items-center justify-between mb-1.5">
-          <span className={`font-bold text-sm tracking-wide ${t.textPrimary}`}>{sale.invoice}</span>
-          <span className={`text-xs ${t.textMuted}`}>{formatDate(sale.createdAt)}</span>
-        </div>
-        <div className="flex items-center justify-between mb-2">
-          <span className={`font-semibold text-sm ${t.textPrimary}`}>
-            {sale.customerName?.toUpperCase()}
-            {sale.customerPhone && <span className={`font-normal ${t.textMuted}`}> &middot; {sale.customerPhone}</span>}
-          </span>
-          <span className={`text-xs ${t.textMuted}`}>{sale.items.length} item(s)</span>
-        </div>
-
-        <div className={`border-t ${t.divider} pt-2 mb-2`}>
-          {sale.items.map((item, idx) => (
-            <div key={idx} className="flex items-center justify-between text-sm mb-0.5">
-              <span className={t.textSecondary}>
-                {item.name} &times; {item.qty}
-              </span>
-              <span className={`font-medium ${t.textPrimary}`}>
-                {money((item.price * item.qty), settings)}
-              </span>
+      <div key={sale.id} className={`rounded-2xl p-4 md:p-5 ${t.cardBg}`}>
+        {/* Two columns, not six stacked bands. What a shop scans a sale
+            for is who it was and what it came to; everything you can DO
+            to it is one row at the foot, under a rule. It used to be the
+            invoice, then the customer SHOUTED in capitals, then the
+            items, then the total, then two full-width dropdowns, then
+            seven buttons -- six bands deep for one sale, eleven of them
+            down a page. */}
+        <div className="flex items-start justify-between gap-5">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 mb-1">
+              {sale.invoice && (
+                <span className={`text-[11px] font-bold tracking-[0.08em] px-2 py-0.5 rounded ${t.pillBg} ${t.textSecondary}`}>
+                  {sale.invoice}
+                </span>
+              )}
+              <span className={`text-xs ${t.textMuted}`}>{formatDate(sale.createdAt)}</span>
             </div>
-          ))}
+            <div className={`text-[15px] font-semibold truncate ${t.textPrimary}`}>
+              {sale.customerName}
+              {sale.customerPhone && (
+                <span className={`text-[13px] font-normal ${t.textMuted}`}> &middot; {sale.customerPhone}</span>
+              )}
+            </div>
+            <ul className="mt-2 space-y-0.5">
+              {sale.items.map((item, idx) => (
+                <li key={idx} className="flex items-baseline justify-between gap-4 text-[13px] max-w-md">
+                  <span className={`min-w-0 truncate ${t.textSecondary}`}>
+                    {item.name} &times; {item.qty}
+                  </span>
+                  <span className={`shrink-0 tabular-nums ${t.textMuted}`}>
+                    {money((item.price * item.qty), settings)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="shrink-0 text-right">
+            <div className={`text-[22px] font-bold tabular-nums leading-none ${t.textPrimary}`}>
+              {money(sale.total, settings)}
+            </div>
+            {/* What the money says, not what was written down beside it when
+                the sale was saved. See salePaymentStatus. */}
+            <span
+              className={`inline-block mt-2 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                salePaymentStatus(sale) === "Paid"
+                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
+                  : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400"
+              }`}
+            >
+              {salePaymentStatus(sale)}
+            </span>
+            <div className={`text-[11px] mt-1.5 ${t.textMuted}`}>
+              {sale.items.length} item{sale.items.length === 1 ? "" : "s"}
+            </div>
+          </div>
         </div>
 
-        <div className="flex items-center justify-between mb-2">
-          <span className={`text-lg font-bold ${t.textPrimary}`}>
-            {money(sale.total, settings)}
-          </span>
-          {/* What the money says, not what was written down beside it when
-              the sale was saved. See salePaymentStatus. */}
-          <span
-            className={`text-xs font-semibold px-3 py-1 rounded-full ${
-              salePaymentStatus(sale) === "Paid"
-                ? "bg-emerald-100 text-emerald-700"
-                : "bg-amber-100 text-amber-700"
-            }`}
-          >
-            {salePaymentStatus(sale)}
-          </span>
-        </div>
-
-        <div data-tour="sale-status" className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-          <select
-            value={salePaymentStatus(sale)}
-            onChange={(e) => updatePaymentStatus(sale, e.target.value)}
-            className={`w-full rounded-lg px-3 py-1.5 text-xs outline-none ${t.inputBg}`}
-          >
-            {PAYMENT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-          <select
-            value={sale.paymentMethod}
-            onChange={(e) => updateStatus(sale.id, "paymentMethod", e.target.value)}
-            className={`w-full rounded-lg px-3 py-1.5 text-xs outline-none ${t.inputBg}`}
-          >
-            {PAYMENT_METHODS.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Labelled, and wrapping rather than shrinking. Five unlabelled
-            circles the size of a fingertip is a guessing game, and the
-            two that send a customer their receipt looked the same as
-            the one that deletes the sale. */}
-        <div data-tour="sale-actions" className="flex items-center gap-2 flex-wrap">
+        <div className={`flex items-center gap-2 flex-wrap border-t ${t.divider} mt-4 pt-3`}>
+          <div data-tour="sale-status" className="flex items-center gap-2">
+            <select
+              value={salePaymentStatus(sale)}
+              aria-label="Payment status"
+              onChange={(e) => updatePaymentStatus(sale, e.target.value)}
+              className={`h-8 rounded-full pl-3 pr-7 text-xs outline-none ${t.inputBg}`}
+            >
+              {PAYMENT_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            <select
+              value={sale.paymentMethod}
+              aria-label="Payment method"
+              onChange={(e) => updateStatus(sale.id, "paymentMethod", e.target.value)}
+              className={`h-8 rounded-full pl-3 pr-7 text-xs outline-none ${t.inputBg}`}
+            >
+              {PAYMENT_METHODS.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </div>
+          <span className="ml-auto" aria-hidden="true" />
+          <div data-tour="sale-actions" className="flex items-center gap-1.5 flex-wrap">
           {/* Print stays on the free plan -- a shop that cannot hand a
               customer a receipt is not a shop -- ten a month, stamped
               "TechDesk" (PrintButton). Saving the file and sending it are
@@ -282,53 +297,54 @@ export default function SalesPage() {
             feature="receiptShare"
             title="WhatsApp"
             onClick={() => withPaidCheck(sale, "send", () => sendWhatsApp(sale))}
-            className={`flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-medium ${t.pillBg}`}
+            className={`flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] font-medium ${t.pillBg}`}
           >
-            <MessageCircle className="w-4 h-4 shrink-0" /> WhatsApp
+            <MessageCircle className="w-[15px] h-[15px] shrink-0" /> WhatsApp
           </LockedButton>
           <PrintButton
             onPrint={() => withPaidCheck(sale, "print", () => setPrinting(sale))}
-            className={`flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-medium ${t.pillBg}`}
+            className={`flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] font-medium ${t.pillBg}`}
           >
-            <Printer className="w-4 h-4 shrink-0" /> Print
+            <Printer className="w-[15px] h-[15px] shrink-0" /> Print
           </PrintButton>
           <PdfSaveButton
             title="Save A4"
             onSave={() => withPaidCheck(sale, "print", () => generateInvoicePdf(sale))}
-            className={`flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-medium ${t.pillBg}`}
+            className={`flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] font-medium ${t.pillBg}`}
           >
-            <FileText className="w-4 h-4 shrink-0" /> Save A4
+            <FileText className="w-[15px] h-[15px] shrink-0" /> Save A4
           </PdfSaveButton>
           <PdfSaveButton
             title="Save 58mm"
             onSave={() => withPaidCheck(sale, "print", () => generateThermalReceiptPdf(sale))}
-            className={`flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-medium ${t.pillBg}`}
+            className={`flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] font-medium ${t.pillBg}`}
           >
-            <Receipt className="w-4 h-4 shrink-0" /> 58mm
+            <Receipt className="w-[15px] h-[15px] shrink-0" /> 58mm
           </PdfSaveButton>
           <button
             onClick={() => {
               setEditingSale(sale);
               setShowModal(true);
             }}
-            className={`flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-medium ${t.pillBg}`}
+            className={`flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] font-medium ${t.pillBg}`}
           >
-            <Pencil className="w-4 h-4 shrink-0" /> Edit
+            <Pencil className="w-[15px] h-[15px] shrink-0" /> Edit
           </button>
           {(sale.items || []).length > 0 && (
             <button
               onClick={() => setReturning(sale)}
-              className={`flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-medium ${t.pillBg}`}
+              className={`flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[12px] font-medium ${t.pillBg}`}
             >
-              <Undo2 className="w-4 h-4 shrink-0" /> Return
+              <Undo2 className="w-[15px] h-[15px] shrink-0" /> Return
             </button>
           )}
           <button
             onClick={() => handleDelete(sale)}
-            className="flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-medium text-red-500 bg-red-500/10"
+            className="flex items-center gap-1.5 h-8 px-2.5 ml-1 rounded-full text-[12px] font-medium text-red-500 bg-red-500/10"
           >
-            <Trash2 className="w-4 h-4 shrink-0" /> Delete
+            <Trash2 className="w-[15px] h-[15px] shrink-0" /> Delete
           </button>
+          </div>
         </div>
       </div>
     );
@@ -423,14 +439,14 @@ export default function SalesPage() {
         }
       />
 
-      <div className={`flex items-center gap-2 rounded-full px-4 py-3 mb-6 ${t.cardBg}`}>
-        <Search className={`w-4 h-4 ${t.textMuted}`} />
+      <div className={`flex items-center gap-2 rounded-full px-4 h-11 mb-6 w-full max-w-md ${t.cardBg}`}>
+        <Search className={`w-4 h-4 shrink-0 ${t.textMuted}`} />
         <input
           data-tour="page-search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by invoice or customer..."
-          className="bg-transparent outline-none text-sm flex-1"
+          className="bg-transparent outline-none text-sm flex-1 min-w-0"
         />
       </div>
 

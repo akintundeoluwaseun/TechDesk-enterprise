@@ -270,3 +270,31 @@ select {
     min-width: 0;
   }
 }
+
+/* Every dropdown in the app, drawn by the app.
+ *
+ * A native <select> is painted by the operating system: on Windows a grey
+ * rectangle with a square corner and its own arrow, which next to a row of
+ * rounded pills looks like a control from a different program. The app has
+ * dozens of them -- a sale's payment status and method, the inventory
+ * filters, every Settings form -- so they are the one widget that most
+ * makes a page look assembled rather than designed.
+ *
+ * This hides the OS arrow and draws the app's own, keeping the element a
+ * real <select> so the OS still opens its own list (which on a phone is a
+ * proper wheel, and nothing hand-built beats it). Scoped away from
+ * multiple/size selects, which are lists rather than dropdowns. */
+select:not([multiple]):not([size]):not(.appearance-none) {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 15px 15px;
+  padding-right: 1.9rem;
+}
+
+/* The arrow has to read on both grounds. */
+.dark select:not([multiple]):not([size]):not(.appearance-none) {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}

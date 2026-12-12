@@ -29,7 +29,7 @@ describe("the phone menu reaches the whole app", () => {
   it("shows the same notifications as the desktop topbar", () => {
     // Both read one module, so a change to the feed cannot land on one
     // surface and not the other.
-    for (const f of ["components/Topbar.jsx", "components/MobileAppBar.jsx"]) {
+    for (const f of ["components/DeskHeader.jsx", "components/MobileAppBar.jsx"]) {
       expect(src(f), f).toMatch(/from "\.\.\/lib\/notifications"/);
       expect(src(f), f).toMatch(/from "\.\.\/lib\/searchAll"/);
     }

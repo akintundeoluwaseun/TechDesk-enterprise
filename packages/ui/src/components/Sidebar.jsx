@@ -86,29 +86,32 @@ export default function Sidebar({ onOpenActivation }) {
       } ${t.sidebarBg}`}
     >
       <div>
-        <div className="flex items-center justify-between px-1 pt-2 pb-1">
-          <div className="flex items-center gap-2 min-w-0">
-            {/* The shop's logo if it has set one, TechDesk's mark if not. */}
-            <ShopMark size={24} fallback="brand" rounded="rounded-md" className="w-6 h-6" />
-            {!collapsed && (
-              <span className={`text-base font-bold truncate ${t.textPrimary}`}>{settings.shopName}</span>
-            )}
-          </div>
+        <div className="flex items-start gap-2 px-1 pt-1.5 pb-4">
+          {/* The shop's logo if it has set one, TechDesk's mark if not. */}
+          <ShopMark size={32} fallback="brand" rounded="rounded-lg" className="w-8 h-8 mt-0.5" />
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <div className={`text-[15px] font-bold leading-tight truncate ${t.textPrimary}`}>
+                {settings.shopName}
+              </div>
+              {settings.tagline && (
+                <div className={`text-[11px] tracking-wide font-medium truncate mt-0.5 ${t.textMuted}`}>
+                  {settings.tagline}
+                </div>
+              )}
+            </div>
+          )}
+          <button
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? "Widen the sidebar" : "Narrow the sidebar"}
+            title={collapsed ? "Widen the sidebar" : "Narrow the sidebar"}
+            className={`shrink-0 grid place-items-center w-7 h-7 rounded-lg ${t.textMuted} ${
+              t.dark ? "hover:bg-white/5" : "hover:bg-black/5"
+            } ${collapsed ? "mx-auto" : ""}`}
+          >
+            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
         </div>
-        {!collapsed && (
-          <div className={`px-1 pb-3 text-[11px] tracking-wide font-medium truncate ${t.textMuted}`}>
-            {settings.tagline}
-          </div>
-        )}
-
-        <button
-          onClick={toggleCollapsed}
-          className={`flex items-center gap-2 px-3 py-1.5 mb-2 rounded-xl text-xs font-medium ${t.pillBg} ${
-            collapsed ? "justify-center w-full" : ""
-          }`}
-        >
-          {collapsed ? <ChevronRight className="w-4 h-4" /> : <><ChevronLeft className="w-4 h-4" /> Collapse</>}
-        </button>
 
         <nav data-tour="sidebar-nav" className="flex flex-col gap-1">
           {visibleItems.map((item) => {

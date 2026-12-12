@@ -12,7 +12,7 @@ import { notificationFeed } from "@techdesk/core";
 //
 // So this tests the call sites as well as the behaviour. A feed function that
 // filters perfectly is worth nothing if nobody tells it what to filter by.
-const SURFACES = ["Topbar.jsx", "MobileAppBar.jsx"];
+const SURFACES = ["DeskHeader.jsx", "MobileAppBar.jsx"];
 
 describe("Clear actually clears", () => {
   beforeEach(() => {

@@ -214,39 +214,46 @@ export default function InventoryPage() {
         }
       />
 
-      <div className={`flex items-center gap-2 rounded-full px-4 py-3 mb-4 ${t.cardBg}`}>
-        <Search className={`w-4 h-4 ${t.textMuted}`} />
-        <input
-          data-tour="page-search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search products..."
-          className="bg-transparent outline-none text-sm flex-1"
-        />
-      </div>
+      {/* Narrowing this list is one job, so it is one row: the box that
+          filters it, then the three things you filter it by. It used to
+          be a full-width search bar -- the second one on the screen,
+          under the app's own -- and then three more full-width boxes
+          below that, which is four bands of chrome before the first
+          product. */}
+      <div className="flex flex-wrap items-center gap-2.5 mb-6">
+        <div className={`flex items-center gap-2 rounded-full px-4 h-11 flex-1 min-w-[15rem] max-w-md ${t.cardBg}`}>
+          <Search className={`w-4 h-4 shrink-0 ${t.textMuted}`} />
+          <input
+            data-tour="page-search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search products..."
+            className="bg-transparent outline-none text-sm flex-1 min-w-0"
+          />
+        </div>
 
       {/* Stock status, category and sort together -- the counts that used to
           sit on the old tab strip are kept in the option labels. */}
-      <div data-tour="inventory-filters" className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+      <div data-tour="inventory-filters" className="flex flex-wrap items-center gap-2.5">
         <div className="relative">
           <select
             value={tab}
             onChange={(e) => setTab(e.target.value)}
-            className={`w-full rounded-xl px-4 py-3 text-sm outline-none appearance-none ${t.inputBg}`}
+            className={`w-full rounded-full pl-4 pr-10 h-11 text-sm outline-none appearance-none ${t.inputBg}`}
           >
             <option value="all">All stock ({products.length})</option>
             <option value="in-stock">In stock ({inStockCount})</option>
             <option value="sold-out">Sold out ({soldOutCount})</option>
             <option value="low-stock">Low stock ({lowStockCount})</option>
           </select>
-          <ChevronDown className={`w-4 h-4 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none ${t.textMuted}`} />
+          <ChevronDown className={`w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${t.textMuted}`} />
         </div>
 
         <div className="relative">
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className={`w-full rounded-xl px-4 py-3 text-sm outline-none appearance-none ${t.inputBg}`}
+            className={`w-full rounded-full pl-4 pr-10 h-11 text-sm outline-none appearance-none ${t.inputBg}`}
           >
             {categories.map((c) => (
               <option key={c} value={c}>
@@ -254,14 +261,14 @@ export default function InventoryPage() {
               </option>
             ))}
           </select>
-          <ChevronDown className={`w-4 h-4 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none ${t.textMuted}`} />
+          <ChevronDown className={`w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${t.textMuted}`} />
         </div>
 
         <div className="relative">
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}
-            className={`w-full rounded-xl px-4 py-3 text-sm outline-none appearance-none ${t.inputBg}`}
+            className={`w-full rounded-full pl-4 pr-10 h-11 text-sm outline-none appearance-none ${t.inputBg}`}
           >
             <option value="recent">Newest first</option>
             <option value="name-asc">Name (A–Z)</option>
@@ -271,7 +278,8 @@ export default function InventoryPage() {
             <option value="stock-asc">Stock (low to high)</option>
             <option value="stock-desc">Stock (high to low)</option>
           </select>
-          <ChevronDown className={`w-4 h-4 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none ${t.textMuted}`} />
+          <ChevronDown className={`w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${t.textMuted}`} />
+        </div>
         </div>
       </div>
 

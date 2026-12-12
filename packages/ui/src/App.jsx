@@ -19,6 +19,7 @@ import OnboardingScreen from "./pages/OnboardingScreen";
 import Sidebar from "./components/Sidebar";
 import MobileNav from "./components/MobileNav";
 import MobileAppBar from "./components/MobileAppBar";
+import DeskHeader from "./components/DeskHeader";
 import ActivationModal from "./components/ActivationModal";
 import { onOpenUpgrade } from "./lib/upgradeModal";
 import TutorialModal from "./components/TutorialModal";
@@ -268,6 +269,8 @@ function Shell() {
       <MobileNav />
       <div className="flex-1 relative pb-28 md:pb-0 min-w-0">
         <MobileAppBar onOpenActivation={() => setShowActivation(true)} />
+        {/* The app's own controls, once, above every page. */}
+        <DeskHeader />
         <Suspense fallback={null}>
           <PlanBanner />
           {/* Keyed on the page, so every move between pages plays the entrance. */}

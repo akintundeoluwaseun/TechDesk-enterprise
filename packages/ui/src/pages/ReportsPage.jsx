@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { Download, FileSpreadsheet } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import Topbar from "../components/Topbar";
 import { useThemeTokens } from "../lib/ThemeContext";
 import { computeReport, reportToCsv } from "../lib/reports";
 import { generateReportPdf } from "../lib/generateReportPdf";
 import { downloadCsv } from "../lib/csv";
-import { money } from "../lib/currency";
+import { money, currencySymbol } from "../lib/currency";
 import { useSettings } from "../lib/SettingsContext";
 import { useIsPhone } from "../lib/useIsPhone";
 import MobileReports from "../mobile/MobileReports";
@@ -17,6 +17,22 @@ const FILTERS = [
   { key: "30d", label: "30 days" },
   { key: "month", label: "This month" },
 ];
+
+// The axes used to print the raw row: "2026-11-14" along the bottom and
+// "140000" up the side. Neither is how a shop reads a date or an amount.
+const AXIS_DAY = (iso) => {
+  const d = new Date(`${String(iso).slice(0, 10)}T12:00:00`);
+  return isNaN(d.getTime())
+    ? String(iso)
+    : d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+};
+
+const axisMoney = (symbol) => (n) => {
+  const v = Number(n) || 0;
+  if (Math.abs(v) >= 1_000_000) return `${symbol}${Math.round(v / 100_000) / 10}m`;
+  if (Math.abs(v) >= 1_000) return `${symbol}${Math.round(v / 100) / 10}k`;
+  return `${symbol}${v}`;
+};
 
 export default function ReportsPage() {
   const t = useThemeTokens();
@@ -114,18 +130,20 @@ export default function ReportsPage() {
       <div className="td-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-5">
         {statCards.map((c) => (
           <div key={c.label} className={`rounded-2xl p-5 ${t.cardBg}`}>
-            <div className={`text-sm ${t.textSecondary} mb-1`}>{c.label}</div>
-            <div className={`text-2xl font-bold mb-1 ${c.negative ? "text-red-500" : t.textPrimary}`}>{c.value}</div>
-            <div className={`text-xs ${t.textMuted}`}>{c.sub}</div>
+            <div className={`text-[11px] font-semibold uppercase tracking-[0.1em] ${t.textMuted}`}>{c.label}</div>
+            <div className={`text-[30px] font-bold tabular-nums tracking-[-0.02em] leading-tight mt-1.5 ${c.negative ? "text-red-500" : t.textPrimary}`}>
+              {c.value}
+            </div>
+            <div className={`text-[12px] mt-1.5 ${t.textMuted}`}>{c.sub}</div>
           </div>
         ))}
       </div>
 
       <div className="td-stagger grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-5 mb-5">
         {secondaryCards.map((c) => (
-          <div key={c.label} className={`rounded-2xl p-4 sm:p-5 ${t.cardBg}`}>
-            <div className={`text-xs sm:text-sm ${t.textSecondary} mb-1`}>{c.label}</div>
-            <div className={`text-xl sm:text-2xl font-bold break-words ${t.textPrimary}`}>{c.value}</div>
+          <div key={c.label} className={`rounded-2xl p-4 ${t.cardBg}`}>
+            <div className={`text-[12px] ${t.textMuted}`}>{c.label}</div>
+            <div className={`text-[19px] font-semibold tabular-nums break-words mt-0.5 ${t.textPrimary}`}>{c.value}</div>
           </div>
         ))}
       </div>
@@ -134,33 +152,59 @@ export default function ReportsPage() {
         <h3 className={`font-semibold mb-4 ${t.textPrimary}`}>Daily revenue</h3>
         <div style={{ width: "100%", height: 260 }}>
           <ResponsiveContainer>
-            <LineChart data={report.dailyRevenue}>
-              <CartesianGrid strokeDasharray="3 3" stroke={t.dark ? "#222" : "#eee"} />
-              <XAxis dataKey="date" tick={{ fontSize: 10, fill: t.dark ? "#888" : "#94a3b8" }} minTickGap={30} />
-              <YAxis tick={{ fontSize: 10, fill: t.dark ? "#888" : "#94a3b8" }} />
+            {/* A line on white with nothing under it reads as a diagram.
+                The area is what makes it read as money taken, and the
+                accent is the app's own blue rather than near-black. */}
+            <AreaChart data={report.dailyRevenue} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+              <defs>
+                <linearGradient id="tdSalesFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#2E6BFF" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="#2E6BFF" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} stroke={t.dark ? "#262626" : "#eef0f3"} />
+              <XAxis
+                dataKey="date"
+                tickFormatter={AXIS_DAY}
+                tickLine={false}
+                axisLine={false}
+                tick={{ fontSize: 11, fill: t.dark ? "#8a8a8a" : "#94a3b8" }}
+                minTickGap={28}
+                dy={6}
+              />
+              <YAxis
+                tickFormatter={axisMoney(currencySymbol(settings))}
+                tickLine={false}
+                axisLine={false}
+                width={56}
+                tick={{ fontSize: 11, fill: t.dark ? "#8a8a8a" : "#94a3b8" }}
+              />
               <Tooltip
+                labelFormatter={AXIS_DAY}
+                formatter={(v, name) => [money(Number(v) || 0, settings), name]}
+                cursor={{ stroke: t.dark ? "#3f3f46" : "#cbd5e1", strokeDasharray: "4 4" }}
                 contentStyle={{
                   background: t.dark ? "#0d0d0d" : "#fff",
-                  border: t.dark ? "1px solid #333" : "1px solid #eee",
+                  border: t.dark ? "1px solid #2a2a2a" : "1px solid #e8eaee",
+                  borderRadius: 14,
+                  boxShadow: "0 10px 30px rgba(0,0,0,.10)",
                   fontSize: 12,
                 }}
               />
-              <Line type="monotone" dataKey="sales" stroke={t.dark ? "#fff" : "#0f172a"} strokeWidth={2} dot={false} name="Sales" />
-              <Line type="monotone" dataKey="repairs" stroke="#94a3b8" strokeWidth={2} dot={false} name="Repairs" />
-            </LineChart>
+              <Area type="monotone" dataKey="sales" stroke="#2E6BFF" strokeWidth={2.2} fill="url(#tdSalesFill)" name="Sales" />
+              <Area type="monotone" dataKey="repairs" stroke="#94a3b8" strokeWidth={2} fill="none" name="Repairs" />
+            </AreaChart>
           </ResponsiveContainer>
         </div>
-        <div className="flex items-center justify-between mt-2">
-          <span className={`text-xs ${t.textMuted}`}>{report.dailyRevenue[0]?.date}</span>
+        <div className="flex items-center justify-center mt-2">
           <div className="flex items-center gap-4">
             <span className={`flex items-center gap-1.5 text-xs ${t.textSecondary}`}>
-              <span className={`w-2 h-2 rounded-full ${t.dark ? "bg-white" : "bg-neutral-900"}`} /> Sales
+              <span className="w-2 h-2 rounded-full" style={{ background: "#2E6BFF" }} /> Sales
             </span>
             <span className={`flex items-center gap-1.5 text-xs ${t.textSecondary}`}>
               <span className="w-2 h-2 rounded-full bg-neutral-400" /> Repairs
             </span>
           </div>
-          <span className={`text-xs ${t.textMuted}`}>{report.dailyRevenue[report.dailyRevenue.length - 1]?.date}</span>
         </div>
       </div>
 

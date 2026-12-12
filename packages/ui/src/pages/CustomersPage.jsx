@@ -103,14 +103,14 @@ export default function CustomersPage() {
         }
       />
 
-      <div className={`flex items-center gap-2 rounded-full px-4 py-3 mb-6 ${t.cardBg}`}>
-        <Search className={`w-4 h-4 ${t.textMuted}`} />
+      <div className={`flex items-center gap-2 rounded-full px-4 h-11 mb-6 w-full max-w-md ${t.cardBg}`}>
+        <Search className={`w-4 h-4 shrink-0 ${t.textMuted}`} />
         <input
           data-tour="page-search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search name, phone, email or address"
-          className="bg-transparent outline-none text-sm flex-1"
+          className="bg-transparent outline-none text-sm flex-1 min-w-0"
         />
       </div>
 

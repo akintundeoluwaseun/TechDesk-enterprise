@@ -211,35 +211,31 @@ export default function RepairsPage() {
           {r.customerName} &middot; {r.customerPhone} &middot; {formatTime(r.createdAt)}
         </div>
 
-        <div data-tour="repair-status" className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-          <div>
-            <label className={`text-xs font-medium block mb-1.5 ${t.textPrimary}`}>{labels.ticketSingular} status</label>
-            <select
-              value={r.status}
-              onChange={(e) => updateField(r.id, "status", e.target.value)}
-              className={`w-full rounded-xl px-4 py-2.5 text-sm outline-none ${t.inputBg}`}
-            >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className={`text-xs font-medium block mb-1.5 ${t.textPrimary}`}>Payment</label>
-            <select
-              value={repairPaymentStatus(r)}
-              onChange={(e) => updatePaymentStatus(r, e.target.value)}
-              className={`w-full rounded-xl px-4 py-2.5 text-sm outline-none ${t.inputBg}`}
-            >
-              {PAYMENTS.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div data-tour="repair-status" className={`flex flex-wrap items-center gap-2 border-t ${t.divider} mt-3.5 pt-3`}>
+          <select
+            value={r.status}
+            aria-label={`${labels.ticketSingular} status`}
+            onChange={(e) => updateField(r.id, "status", e.target.value)}
+            className={`h-9 rounded-full pl-3.5 pr-8 text-[13px] outline-none ${t.inputBg}`}
+          >
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <select
+            value={repairPaymentStatus(r)}
+            aria-label="Payment"
+            onChange={(e) => updatePaymentStatus(r, e.target.value)}
+            className={`h-9 rounded-full pl-3.5 pr-8 text-[13px] outline-none ${t.inputBg}`}
+          >
+            {PAYMENTS.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
         </div>
 
         {isOpen && (
@@ -320,14 +316,14 @@ export default function RepairsPage() {
         }
       />
 
-      <div className={`flex items-center gap-2 rounded-full px-4 py-3 mb-6 ${t.cardBg}`}>
-        <Search className={`w-4 h-4 ${t.textMuted}`} />
+      <div className={`flex items-center gap-2 rounded-full px-4 h-11 mb-6 w-full max-w-md ${t.cardBg}`}>
+        <Search className={`w-4 h-4 shrink-0 ${t.textMuted}`} />
         <input
           data-tour="page-search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={`Search ticket, customer, phone, ${labels.itemLabel.toLowerCase()} or ${labels.problemLabel.toLowerCase()}`}
-          className="bg-transparent outline-none text-sm flex-1"
+          className="bg-transparent outline-none text-sm flex-1 min-w-0"
         />
       </div>
 
