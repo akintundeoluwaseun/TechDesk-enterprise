@@ -84,7 +84,7 @@ export default function MobileSales({ sales, hiddenCount = 0, onNew, onEdit, onR
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search a customer or receipt"
               aria-label="Search sales"
-              className={`bg-transparent outline-none text-[15px] flex-1 min-w-0 ${m.title}`}
+              className={`bg-transparent outline-none text-[15px] flex-1 min-w-0 self-stretch ${m.title}`}
             />
           </div>
         </div>
@@ -95,8 +95,15 @@ export default function MobileSales({ sales, hiddenCount = 0, onNew, onEdit, onR
           {shown.length === 0 ? (
             <Empty
               icon={ShoppingCart}
-              title={query ? "Nothing matches that" : "No sales in this period"}
-              hint={query ? "Try a customer's name or a receipt number." : "Ring one up and it lands here."}
+              title={query ? "Nothing matches that" : sales.length === 0 ? "No sales yet" : "No sales in this period"}
+              hint={
+                query
+                  ? "Try a customer's name or a receipt number."
+                  : sales.length === 0
+                    ? "Ring up your first sale and it lands here, with a receipt you can print or send on WhatsApp."
+                    : "Ring one up and it lands here."
+              }
+              action={!query && sales.length === 0 ? { label: "Make the first sale", onClick: onNew } : undefined}
             />
           ) : (
             shown.map((s, i) => {
@@ -154,9 +161,13 @@ export default function MobileSales({ sales, hiddenCount = 0, onNew, onEdit, onR
       </Screen>
 
       <FadeOut />
-      <BottomAction icon={Plus} onClick={onNew} data-tour="new-sale-mobile">
-        New sale
-      </BottomAction>
+      {/* One call to action, not two: the first-run empty state
+          already carries the button. */}
+      {sales.length > 0 && (
+        <BottomAction icon={Plus} onClick={onNew} data-tour="new-sale-mobile">
+          New sale
+        </BottomAction>
+      )}
 
       {sale && (
         <Sheet

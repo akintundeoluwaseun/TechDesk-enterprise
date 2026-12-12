@@ -76,7 +76,7 @@ export default function MobileStock({ products, onNew, onEdit, onDelete, canSeeV
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`Search ${products.length} items`}
               aria-label="Search stock"
-              className={`bg-transparent outline-none text-[15px] flex-1 min-w-0 ${m.title}`}
+              className={`bg-transparent outline-none text-[15px] flex-1 min-w-0 self-stretch ${m.title}`}
             />
           </div>
         </div>
@@ -123,8 +123,15 @@ export default function MobileStock({ products, onNew, onEdit, onDelete, canSeeV
           {shown.length === 0 ? (
             <Empty
               icon={Box}
-              title={query ? "Nothing matches that" : "Nothing here yet"}
-              hint={query ? "Try part of the name." : "Add what you sell and it lands here."}
+              title={query ? "Nothing matches that" : products.length === 0 ? "Your shelf is empty" : "Nothing here yet"}
+              hint={
+                query
+                  ? "Try part of the name."
+                  : products.length === 0
+                    ? "Add what you sell, with the price and how many you have. Every sale takes from it by itself."
+                    : "Add what you sell and it lands here."
+              }
+              action={!query && products.length === 0 ? { label: "Add your first product", onClick: onNew } : undefined}
             />
           ) : (
             shown.map((p, i) => (
@@ -170,9 +177,13 @@ export default function MobileStock({ products, onNew, onEdit, onDelete, canSeeV
       </Screen>
 
       <FadeOut />
-      <BottomAction icon={Plus} onClick={onNew} data-tour="new-product-mobile">
-        Add an item
-      </BottomAction>
+      {/* One call to action, not two: the first-run empty state
+          already carries the button. */}
+      {products.length > 0 && (
+        <BottomAction icon={Plus} onClick={onNew} data-tour="new-product-mobile">
+          Add an item
+        </BottomAction>
+      )}
 
       {product && (
         <Sheet

@@ -3,6 +3,7 @@ import { platform } from "@techdesk/platform";
 import { onArrived, arrivalAlerts, reminderAlerts, takeDue } from "@techdesk/core";
 import { db } from "./db";
 import { toast } from "./toast";
+import { isBusy, onFree } from "./busy";
 
 // How often reminders are CHECKED. Each one still repeats only every five hours;
 // this only decides how soon after coming due it goes out.
@@ -72,15 +73,21 @@ export function useSystemAlerts() {
 
     function checkReminders() {
       if (cancelled) return;
+      // Not over the top of a sale being rung up. takeDue() marks an alert
+      // as sent, so this returns before it, not after: the reminder stays
+      // due and goes out the moment the shop is free.
+      if (isBusy()) return;
       const list = reminderAlerts(db.getSales(), db.getRepairs(), { settings: db.getSettings() });
       show(takeDue(list)).catch(() => {});
     }
 
     const first = setTimeout(checkReminders, FIRST_CHECK_MS);
     const every = setInterval(checkReminders, CHECK_EVERY_MS);
+    const offFree = onFree(() => setTimeout(checkReminders, 1200));
     return () => {
       cancelled = true;
       off();
+      offFree();
       clearTimeout(ask);
       stopAsking();
       clearTimeout(first);

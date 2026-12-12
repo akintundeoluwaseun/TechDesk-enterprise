@@ -43,6 +43,7 @@ import PlanBanner from "./components/PlanBanner";
 import { onOpenBrief } from "./lib/brief";
 import { briefDue, markBriefSeen } from "@techdesk/core";
 import { hasUnseenUpdate, markUpdatesSeen, onOpenWhatsNew } from "./lib/whatsNew";
+import { useIsPhone } from "./lib/useIsPhone";
 import { isTourPending, markTourDone, markTourPending } from "./lib/tour";
 import { useHqSync } from "./lib/useHqSync";
 import { onTourRequest } from "./lib/setupTours";
@@ -228,7 +229,17 @@ function Shell() {
   // The first time each page (or Settings tab) is opened: a short tour of
   // how to use it. Never on top of another tour or window, and never while
   // the welcome tour is still to come.
+  //
+  // Not on a phone. These steps point at the desktop page -- the toolbar's
+  // New sale button, the filter bar, the row of receipt buttons -- and a
+  // phone renders none of it, so every step was being dropped and the tour
+  // silently re-tried on every single visit. The phone screens say what
+  // they are for themselves: a big title, a first-run empty state with the
+  // one button that matters, and one action per row in the sheet. Help in
+  // the menu still replays the welcome tour for anyone who wants it.
+  const phone = useIsPhone();
   useEffect(() => {
+    if (phone) return undefined;
     if (touring || miniTour || showActivation || whatsNew || announcement || brief || mergeEditions.length > 0) return undefined;
     const key = pageTourKey(location.pathname, location.search);
     if (!key || pageTourSeen(key)) return undefined;
@@ -242,7 +253,7 @@ function Shell() {
       setMiniTour({ key: `page-${key}`, steps, finale: null, done: () => {} });
     }, 900);
     return () => clearTimeout(id);
-  }, [location.pathname, location.search, touring, miniTour, showActivation, whatsNew, announcement, brief, mergeEditions.length]);
+  }, [phone, location.pathname, location.search, touring, miniTour, showActivation, whatsNew, announcement, brief, mergeEditions.length]);
 
   function finishMiniTour() {
     const t = miniTour;

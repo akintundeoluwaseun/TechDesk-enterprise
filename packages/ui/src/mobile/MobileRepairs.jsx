@@ -104,7 +104,7 @@ export default function MobileRepairs({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search a device, name or ticket"
               aria-label="Search repairs"
-              className={`bg-transparent outline-none text-[15px] flex-1 min-w-0 ${m.title}`}
+              className={`bg-transparent outline-none text-[15px] flex-1 min-w-0 self-stretch ${m.title}`}
             />
           </div>
         </div>
@@ -125,8 +125,15 @@ export default function MobileRepairs({
           {shown.length === 0 ? (
             <Empty
               icon={Wrench}
-              title={query ? "Nothing matches that" : `Nothing ${bucket === "all" ? "on the bench" : "here"}`}
-              hint={query ? "Try a phone number or a device." : `Book one in and it lands here.`}
+              title={query ? "Nothing matches that" : repairs.length === 0 ? "Nothing on the bench" : `Nothing ${bucket === "all" ? "on the bench" : "here"}`}
+              hint={
+                query
+                  ? "Try a phone number or a device."
+                  : repairs.length === 0
+                    ? "Book in a job and TechDesk makes the ticket, keeps the fault and price, and tells you when it has sat too long."
+                    : "Book one in and it lands here."
+              }
+              action={!query && repairs.length === 0 ? { label: "Book one in", onClick: onNew } : undefined}
             />
           ) : (
             shown.map((r) => {
@@ -177,9 +184,13 @@ export default function MobileRepairs({
       </Screen>
 
       <FadeOut />
-      <BottomAction icon={Plus} onClick={onNew} data-tour="new-repair-mobile">
-        Book {ticket.toLowerCase() === "ticket" ? "a repair" : `a ${ticket.toLowerCase()}`}
-      </BottomAction>
+      {/* One call to action, not two: the first-run empty state
+          already carries the button. */}
+      {repairs.length > 0 && (
+        <BottomAction icon={Plus} onClick={onNew} data-tour="new-repair-mobile">
+          Book {ticket.toLowerCase() === "ticket" ? "a repair" : `a ${ticket.toLowerCase()}`}
+        </BottomAction>
+      )}
 
       {repair && (
         <Sheet

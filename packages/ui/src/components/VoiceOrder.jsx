@@ -983,12 +983,15 @@ export default function VoiceOrder() {
 
       {!open && nudge && (
         <div className="td-bubble fixed right-4 bottom-[15.25rem] md:bottom-24 z-[46] w-[min(19rem,calc(100vw-2rem))]" role="status">
-          <div className={`relative rounded-2xl rounded-br-md shadow-xl p-3 pr-8 border ${t.cardBg} ${t.divider}`}>
-            <button type="button" onClick={() => setNudge(null)} aria-label="Dismiss" className={`absolute top-2 right-2 ${t.textMuted}`}><X className="w-4 h-4" /></button>
+          <div className={`relative rounded-2xl rounded-br-md shadow-xl p-3 pr-11 border ${t.cardBg} ${t.divider}`}>
+            {/* 16px of X in the corner of a bubble, on a phone, held at arm's
+                length in a shop: the three controls here are now a thumb
+                wide, like everything else below md. */}
+            <button type="button" onClick={() => setNudge(null)} aria-label="Dismiss" className={`absolute top-0.5 right-0.5 grid place-items-center ${t.textMuted}`} style={{ minWidth: 44, minHeight: 44 }}><X className="w-[18px] h-[18px]" /></button>
             <p className={`text-sm ${t.textPrimary}`}>{nudge.text}</p>
             <div className="flex gap-2 mt-2">
-              <button type="button" onClick={takeNudge} className="text-xs font-semibold px-3 py-1.5 rounded-full bg-gradient-to-br from-indigo-600 to-sky-500 text-white">{nudge.cta}</button>
-              <button type="button" onClick={() => setNudge(null)} className={`text-xs px-3 py-1.5 rounded-full ${t.pillBg}`}>Not now</button>
+              <button type="button" onClick={takeNudge} style={{ minHeight: 44 }} className="text-[13px] font-semibold px-4 rounded-full bg-gradient-to-br from-indigo-600 to-sky-500 text-white">{nudge.cta}</button>
+              <button type="button" onClick={() => setNudge(null)} style={{ minHeight: 44 }} className={`text-[13px] px-4 rounded-full ${t.pillBg}`}>Not now</button>
             </div>
           </div>
         </div>

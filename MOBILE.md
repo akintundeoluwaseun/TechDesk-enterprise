@@ -92,18 +92,75 @@ own card.
     app to ring up a sale. It is still in the menu, and the guided tour
     still offers itself.
 
+## The second pass
+
+18. **A sale is the whole phone, with a number pad.** `MobileNewSale` is a
+    two-pane screen -- what they are buying, then the money -- not the
+    desk's dialogue reflowed into a column eight screens long. The amount
+    paid is keyed on a pad, because a shop keys 74000 standing up with one
+    thumb and the phone keyboard is one comma away from 740000. Paid in
+    full / Part paid / Owing is a segmented control, and the button says
+    what it will do with the money: "Take N20,700", "Take N4,000 now", or
+    "Save it, nothing paid yet". Choosing Part paid scrolls the pad into
+    view, and Part paid with nothing keyed says "Key in what they are
+    paying" rather than quietly recording that they paid nothing.
+19. **Both screens write the sale through one `saveSale()`.** A sale is the
+    one record that moves stock, sets what a customer owes and carries the
+    cost price every later profit figure is worked out from. Two copies of
+    that would drift, and the drift would surface months later as a report
+    that does not add up. `lib/saveSale.js` is now the only place either
+    screen writes one, and a test pins it.
+20. **Serials are one link for the sale, not one under every line.** Most
+    of what a shop sells -- a charger, a pouch, a screen guard -- has no
+    serial, and a prompt under every row turned a two-item sale into six
+    rows of grey text. Tap it once and every unit gets its own box, still
+    labelled "unit 2 of 3".
+21. **A discount, a signature and how they paid are folded away** behind
+    one row. The common sale is four taps; the complete one is still
+    possible.
+22. **Customers is a list, not a table.** Whoever owes is at the top, with
+    the figure; everyone else is in order of when they last came. Calling,
+    WhatsApp, editing and deleting are in the sheet, one per row -- the
+    desktop row had the pencil and the bin 16px apart under one thumb.
+    What a customer has spent and what they owe is still the owner's only.
+23. **Reports is written out, not a collapsed grid.** Every table on that
+    page is `grid-cols-1` below md, which turns each row into four
+    unlabelled stacked numbers. The phone gets one hero for what came in,
+    a day-by-day bar, and each breakdown as a label on the left with its
+    number on the right -- the one table shape that survives at 390px.
+    Dates read "13 Nov", not "2026-11-13".
+24. **The page tours no longer fire on a phone.** Every step points at the
+    desktop page -- the toolbar's New sale button, the filter bar, the row
+    of receipt buttons -- and a phone renders none of it, so each tour was
+    dropping all of its steps and silently re-trying on every visit. The
+    screens teach themselves instead: a first-run empty state on Sales,
+    Repairs, Stock and Customers that says what the screen is for and
+    carries the one button that matters. Help in the menu still replays
+    the welcome tour.
+25. **One call to action on an empty screen, not two.** The bottom bar is
+    hidden while a list has nothing in it, because the empty state already
+    carries the button.
+26. **No "who still owes you" reminders over the top of a sale.** Three of
+    them landed exactly on the keypad and the Take button. A full-screen
+    flow marks itself busy (`lib/busy.js`), the five-hourly check holds
+    off, and nothing is dropped: a reminder that was due goes out as soon
+    as the flow closes.
+27. **The assistant's bubble is thumb-sized.** Its X was 16px and its two
+    buttons 30px, in the corner of a bubble, on a phone held at arm's
+    length in a shop.
+
 ## Still open
 
-- The first-run pile-up is only half dealt with. The tutorial no longer
-  auto-opens on a phone (16, 17 above), but the guided tour, the
-  what's-new modal, the "put your name on your receipts" prompt and the
-  assistant can still queue up one after another on a shop's first
-  evening. What a new shop should see first, in order, is a decision for
-  the owner.
-- Customers, Reports, Activity and Settings are still the desktop pages at
-  phone width. They are not daily screens, which is why they were left.
-- The phone's New Sale is still the desktop modal. The design canvas
-  proposes a number-pad sheet; that is a separate piece of work.
+- Activity and Settings are still the desktop pages at phone width. They
+  are not daily screens, which is why they were left.
+- The first-run order is better but not settled: the guided tour, the
+  what's-new modal and the "put your name on your receipts" prompt can
+  still follow one another on a shop's first evening. They queue rather
+  than stack, and a brand-new install is no longer shown what's new, but
+  which of them a new shop should meet first is the owner's call.
+- The phone's ring-up does not have a barcode scanner path. The desktop
+  one adds an item on an exact SKU match and Enter; a phone would want
+  the camera, which is a separate piece of work.
 
 ## The design canvas
 

@@ -174,7 +174,7 @@ describe("the pages themselves", () => {
     const src = read("SalesPage.jsx");
     const desktopEnds = src.indexOf("    )}");
     expect(desktopEnds).toBeGreaterThan(0);
-    expect(src.indexOf("{showModal && (")).toBeGreaterThan(desktopEnds);
+    expect(src.indexOf("{showModal &&")).toBeGreaterThan(desktopEnds);
   });
 });
 
