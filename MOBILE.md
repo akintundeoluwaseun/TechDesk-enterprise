@@ -149,6 +149,55 @@ own card.
     buttons 30px, in the corner of a bubble, on a phone held at arm's
     length in a shop.
 
+## The third pass: the shell and the money
+
+The first two passes gave every page a phone screen and left the app
+around them alone -- the menu was still the desktop sidebar slid in from
+the left, notifications were still a web tray dropped from the top of the
+screen, and paying was still one dialogue box with a flat list of three
+grey rows in it. The shop's words for it: "it's like you only design the
+pages", and "if I click on subscribe, it will not just show a long list."
+
+28. **The menu is a sheet from the thumb, not a sidebar from the edge.**
+    `mobile/MobileMenu.jsx`. Who you are and what you are paying for at
+    the top, then only the places the floating bar cannot reach, then the
+    tools. The four tabs the bar already carries are marked `onBar` and
+    left out of it, instead of being listed a second time one tap above
+    the tabs that already do it.
+29. **No second sheet called More.** Restock, money owed, the morning
+    brief, what's new and the help tour are rows in the same list. Two
+    sheets deep for "show me who owes me" is one more than a phone asks
+    for.
+30. **Notifications are a sheet too** (`mobile/MobileNotices.jsx`), with
+    each notice a card: what happened in plain words first, the kind and
+    the time under it, a dot only on what came in since you last looked.
+    Clearing is a thumb-sized button at the foot, never a small word next
+    to the close button -- glancing at the bell should not be able to wipe
+    the list.
+31. **A notice with no time of its own says nothing, not "20799d ago".**
+    Low stock is a state, not an event, so it borrows the product's
+    timestamp and falls back to the epoch to sort last. That stand-in was
+    being read out to the shop as an age. `timeAgo` now returns nothing
+    for it, on the desktop as well.
+32. **Subscribing is a flow, one question per screen**
+    (`mobile/MobilePlans.jsx`): month or year, then the plans side by side
+    with their prices and the first things each opens, then that plan on
+    its own page, then how to pay for it, and only then the receipt
+    details. The money itself did not move: every handler is the one the
+    desktop screen already used, and `ActivationModal` still owns all of
+    it.
+33. **The price is in naira, and a year is offered.** The in-app checkout
+    is monthly and quotes in dollars; a year has always been bought by
+    transfer, with the PIN sent over and the code sent back. The picker
+    says which is which instead of quietly offering a year and charging
+    for a month. None of this shows in the Play build, where Google's
+    prices and Google's checkout are the only ones allowed.
+34. **A paid shop is told the truth about its own licence.** "Ended" now
+    means a licence the server knows about that has run down -- not a
+    shop whose licence was simply never looked up, which is every shop
+    that has been offline. And a phone is not told its features are open
+    "on this computer".
+
 ## Still open
 
 - Activity and Settings are still the desktop pages at phone width. They

@@ -14,9 +14,15 @@ import { db } from "./db";
 import { pendingPaymentsSummary } from "./summary";
 import { money } from "./currency";
 
+// Anything this old is not a time, it is the stand-in below -- a product
+// with no timestamp of its own, parked at the epoch so it sorts last. A
+// shop should see nothing there, not "20799d ago".
+const NOT_A_TIME = Date.UTC(1990, 0, 1);
+
 export function timeAgo(iso) {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return "";
+  if (d.getTime() <= NOT_A_TIME) return "";
   const diffMin = Math.round(Math.max(0, Date.now() - d.getTime()) / 60000);
   if (diffMin < 1) return "just now";
   if (diffMin < 60) return `${diffMin}m ago`;

@@ -1,10 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
-  Sun,
-  Moon,
   Bell,
-  X,
   Search,
   LayoutGrid,
   ShoppingCart,
@@ -15,19 +12,15 @@ import {
   ClipboardList,
   Settings,
   HelpCircle,
-  ChevronRight,
-  Power,
-  ShieldCheck,
-  ShieldAlert,
-  LogOut,
-  Sparkles, Sunrise, Wallet, PackageSearch, MoreHorizontal, ChevronDown } from "lucide-react";
+  Sparkles, Sunrise, Wallet, PackageSearch } from "lucide-react";
 import { useTheme, useThemeTokens } from "../lib/ThemeContext";
 import { useAuth, canAccess } from "../lib/AuthContext";
 import { useSettings } from "../lib/SettingsContext";
 import { useLicense } from "../lib/LicenseContext";
 import { tierLabel } from "../lib/tier";
 import { useHelp } from "../lib/HelpContext";
-import MoreSheet, { moreItems } from "./MoreSheet";
+import MobileMenu from "../mobile/MobileMenu";
+import MobileNotices from "../mobile/MobileNotices";
 import IconButton from "./IconButton";
 import { searchEverything } from "../lib/searchAll";
 import { notificationFeed, notifStyle, timeAgo, isUnread, unreadCount } from "../lib/notifications";
@@ -47,15 +40,19 @@ import { openRestock } from "../lib/restock";
 // ever in the desktop topbar, which hides itself on a phone. So the menu
 // was half an app. It now carries every destination the sidebar has, plus
 // the three app-wide controls, because on a phone this IS the menu.
+// Every route the app has, so nothing can go unreachable on a phone.
+// `onBar` marks the four the floating nav already carries: the menu leaves
+// those out rather than listing them a second time one tap above the tabs
+// that already do it, which is what a sidebar does and a phone does not.
 const MENU_ITEMS = [
-  { to: "/", label: "Dashboard", icon: LayoutGrid, end: true },
-  { to: "/sales", label: "Sales (POS)", icon: ShoppingCart },
-  { to: "/repairs", label: "Repairs", icon: Wrench },
-  { to: "/inventory", label: "Inventory", icon: Box },
-  { to: "/customers", label: "Customers", icon: Users },
-  { to: "/reports", label: "Reports", icon: BarChart3 },
-  { to: "/activity", label: "Activity Logs", icon: ClipboardList },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/", label: "Today", icon: LayoutGrid, end: true, onBar: true },
+  { to: "/sales", label: "Sales", icon: ShoppingCart, onBar: true },
+  { to: "/repairs", label: "Repairs", icon: Wrench, onBar: true },
+  { to: "/inventory", label: "Stock", icon: Box, onBar: true },
+  { to: "/customers", label: "Customers", icon: Users, sub: "Who buys from you, and who owes" },
+  { to: "/reports", label: "Reports", icon: BarChart3, sub: "What the shop took, and what it made" },
+  { to: "/activity", label: "What has happened", icon: ClipboardList, sub: "Every change, and who made it" },
+  { to: "/settings", label: "Settings", icon: Settings, sub: "Your shop, your staff, your receipts" },
 ];
 
 export default function MobileAppBar({ onOpenActivation }) {
@@ -68,7 +65,6 @@ export default function MobileAppBar({ onOpenActivation }) {
   const { openHelp } = useHelp();
   const unseenUpdate = useUnseenUpdate();
   const [drawer, setDrawer] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   // This is exactly the bug report "the back button closes the whole app":
   // opening either panel is just local state, so it left nothing on the
@@ -103,6 +99,32 @@ export default function MobileAppBar({ onOpenActivation }) {
     setQuery("");
     navigate(to);
   }
+
+  // What used to be a second sheet called More, hidden behind a row inside
+  // the menu. Two sheets deep for "show me who owes me" is one more than a
+  // phone should ask for, so they are rows in the same list now.
+  const tools = [
+    canAccess(user, "/inventory") && {
+      label: "Restock planner", sub: "What to buy, and how much", icon: PackageSearch,
+      onClick: () => { setDrawer(false); openRestock(); },
+    },
+    canAccess(user, "/sales") && {
+      label: "Money owed", sub: "Everyone who still owes you", icon: Wallet,
+      onClick: () => { setDrawer(false); openChaser(); },
+    },
+    {
+      label: "Morning brief", sub: "Where the shop stands today", icon: Sunrise,
+      onClick: () => { setDrawer(false); openBrief(); },
+    },
+    {
+      label: "What's new", sub: "What changed in this version", icon: Sparkles, dot: unseenUpdate,
+      onClick: () => { setDrawer(false); openWhatsNew(); },
+    },
+    {
+      label: "How to use TechDesk", sub: "The guided tour, and the basics", icon: HelpCircle,
+      onClick: () => { setDrawer(false); openHelp(); },
+    },
+  ].filter(Boolean);
 
   return (
     <>
@@ -170,278 +192,55 @@ export default function MobileAppBar({ onOpenActivation }) {
       </header>
 
       {notifOpen && (
-        <div className="md:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Notifications">
-          <button
-            type="button"
-            aria-label="Close notifications"
-            className="td-fade absolute inset-0 bg-black/50"
-            onClick={() => setNotifOpen(false)}
-          />
-          <div
-            // Same edge-to-edge problem as the header: this sheet drops from
-            // top-0, which on Android 15 is behind the clock and the battery.
-            // The header grew to fit the inset; anything else that starts at
-            // the top of the screen has to as well.
-            style={{ paddingTop: "env(safe-area-inset-top)" }}
-            className={`td-drop absolute inset-x-0 top-0 max-h-[85vh] flex flex-col rounded-b-2xl overflow-hidden ${
-              dark ? "bg-neutral-950" : "bg-white"
-            }`}
-          >
-            <div className={`px-4 py-3 flex items-center justify-between border-b ${t.divider}`}>
-              <div className="flex items-center gap-2 min-w-0">
-                <Bell className={`w-4 h-4 shrink-0 ${t.textSecondary}`} />
-                <span className={`font-semibold text-sm ${t.textPrimary}`}>Notifications</span>
-                {unread > 0 && (
-                  <span
-                    className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                      dark ? "bg-blue-500/20 text-blue-400" : "bg-blue-100 text-blue-600"
-                    }`}
-                  >
-                    {unread} new
-                  </span>
-                )}
-              </div>
-              {/* Closing and clearing are separate on purpose: glancing at the
-                  bell and shutting it again should not wipe the list. */}
-              <div className="flex items-center gap-1 shrink-0">
-                {feed.length > 0 && (
-                  <button
-                    onClick={() => {
-                      db.clearNotifications();
-                      setClearedAt(db.getNotifClearedAt());
-                    }}
-                    className={`text-xs font-medium px-2.5 py-1.5 rounded-lg ${t.textSecondary} ${t.pillBg}`}
-                  >
-                    Clear
-                  </button>
-                )}
-                <button onClick={() => setNotifOpen(false)} aria-label="Close" className={`p-1.5 ${t.textMuted}`}>
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="overflow-y-auto">
-              {feed.length === 0 ? (
-                <div className={`px-4 py-8 text-center text-sm ${t.textMuted}`}>Nothing new</div>
-              ) : (
-                feed.map((item, i) => {
-                  const style = notifStyle(item.type);
-                  const Icon = style.Icon;
-                  const fresh = isUnread(item, clearedAt);
-                  return (
-                    <div
-                      key={item.id || i}
-                      className={`flex gap-3 px-4 py-3 border-b ${t.divider} ${
-                        fresh ? (dark ? "bg-blue-500/10" : "bg-blue-50") : ""
-                      }`}
-                    >
-                      <div
-                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
-                          dark ? style.dark : style.light
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <span className={`text-sm font-semibold ${t.textPrimary}`}>{style.label}</span>
-                          <span className={`text-xs shrink-0 ${t.textMuted}`}>{timeAgo(item.createdAt)}</span>
-                        </div>
-                        <p className={`text-xs mt-0.5 ${t.textSecondary}`}>{item.message}</p>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            <button
-              onClick={() => {
-                setNotifOpen(false);
-                navigate("/activity");
-              }}
-              className={`w-full px-4 py-3 text-sm font-medium flex items-center justify-center gap-1 ${
-                dark ? "text-blue-400" : "text-blue-600"
-              }`}
-            >
-              View all notifications <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {drawer && (
-        <div className="md:hidden fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Menu">
-          <button
-            type="button"
-            aria-label="Close menu"
-            className="td-fade absolute inset-0 bg-black/50"
-            onClick={() => setDrawer(false)}
-          />
-          <div
-            // Below the clock and the battery, like the header: the drawer
-            // starts at the very top of the screen on Android 15.
-            style={{ paddingTop: "env(safe-area-inset-top)" }}
-            className={`td-drawer relative w-80 max-w-[88%] h-full flex flex-col ${dark ? "bg-neutral-950" : "bg-white"}`}
-          >
-            <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
-              <div className="min-w-0 flex items-baseline gap-2">
-                <span className={`text-[15px] font-bold truncate ${t.textPrimary}`}>{settings.shopName}</span>
-                <span className={`text-xs truncate ${t.textMuted}`}>{user?.name}</span>
-              </div>
-              <button onClick={() => setDrawer(false)} aria-label="Close" className={`shrink-0 ${t.textMuted}`}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Search belongs in here on a phone: the topbar's box is hidden
-                below md, so this is the only place to type into. */}
-            <div className="px-4 pb-2">
-              <div className={`flex items-center gap-2 rounded-xl px-3 py-2 ${t.pillBg}`}>
-                <Search className={`w-4 h-4 shrink-0 ${t.textMuted}`} />
-                <input
-                  id="mobile-search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search anything..."
-                  className={`bg-transparent outline-none text-sm flex-1 min-w-0 ${t.textPrimary}`}
-                />
-                {query && (
-                  <button onClick={() => setQuery("")} aria-label="Clear search" className={t.textMuted}>
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-2 pb-4">
-              {query ? (
-                results.length === 0 ? (
-                  <div className={`px-4 py-3 text-sm ${t.textMuted}`}>No results</div>
-                ) : (
-                  results.map((r, i) => (
-                    <button
-                      key={i}
-                      onClick={() => go(r.path)}
-                      className={`w-full text-left px-3 py-3 rounded-xl flex items-center justify-between gap-3 ${t.textPrimary}`}
-                    >
-                      <span className="text-[15px] truncate">{r.label}</span>
-                      <span className={`text-xs shrink-0 ${t.textMuted}`}>{r.type}</span>
-                    </button>
-                  ))
-                )
-              ) : (
-                <nav className="flex flex-col gap-0.5">
-                  {items.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        end={item.end}
-                        data-tour={`drawer-${item.to === "/" ? "dashboard" : item.to.slice(1)}`}
-                        onClick={() => setDrawer(false)}
-                        className={({ isActive }) =>
-                          `flex items-center gap-3 px-3 py-3 rounded-xl text-[15px] font-medium ${
-                            isActive
-                              ? dark
-                                ? "bg-white/10 text-white"
-                                : "bg-blue-50 text-blue-600"
-                              : t.textPrimary
-                          }`
-                        }
-                      >
-                        <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
-                        {item.label}
-                      </NavLink>
-                    );
-                  })}
-                </nav>
-              )}
-            </div>
-
-            <div className={`border-t ${t.divider} p-2`}>
-              {/* The extras open as a sheet. Expanding them in place made
-                  the drawer taller than a small phone can show -- and in
-                  landscape, far taller -- so whatever you were reaching for
-                  ended up below the fold. */}
-              <button
-                type="button"
-                onClick={() => setMoreOpen(true)}
-                aria-haspopup="dialog"
-                className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-[15px] font-medium ${t.textPrimary}`}
-              >
-                <MoreHorizontal className="w-[18px] h-[18px] shrink-0" /> More
-                {unseenUpdate && <span className="w-2 h-2 rounded-full bg-sky-500" aria-label="Something new" />}
-              </button>
-
-              {/* Always. This was behind `!activated`, with `activated`
-                  hardcoded true a few lines up, so it never rendered once --
-                  which meant a phone had no route to the upgrade screen at
-                  all. A shop on Android could not have paid us if they
-                  wanted to. */}
-              {(
-                <button
-                  onClick={() => {
-                    setDrawer(false);
-                    onOpenActivation?.();
-                  }}
-                  className={`w-full flex items-center justify-center gap-2 py-3 mt-1 rounded-xl text-sm font-semibold ${
-                    restricted ? "bg-red-500 text-white" : dark ? "bg-white text-black" : "bg-neutral-900 text-white"
-                  }`}
-                >
-                  {restricted ? <ShieldAlert className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
-                  {tier === "free" ? "Free — see what you get" : tierLabel(tier)}
-                </button>
-              )}
-
-              {/* Sign out and quit belong to the desktop app only: a phone or
-                  a browser (desktop-site mode included) is one person's device,
-                  with nothing to sign out of and no app to quit. */}
-              {IS_DESKTOP_APP && (
-                <div className="flex gap-2 mt-1">
-                  <button
-                    onClick={signOut}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium ${t.pillBg}`}
-                  >
-                    <LogOut className="w-4 h-4" /> Sign out
-                  </button>
-                  <button
-                    onClick={() => (window.techdesk?.quit ? window.techdesk.quit() : window.close())}
-                    className={`px-4 py-3 rounded-xl ${t.pillBg}`}
-                    aria-label="Close TechDesk"
-                  >
-                    <Power className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Outside the drawer, so closing the drawer doesn't take it with it
-          and the drawer's own height can't clip it. */}
-      {moreOpen && (
-        <MoreSheet
-          onClose={() => setMoreOpen(false)}
-          items={moreItems({
-            user,
-            unseenUpdate,
-            openRestock: () => { setDrawer(false); openRestock(); },
-            openChaser: () => { setDrawer(false); openChaser(); },
-            openBrief: () => { setDrawer(false); openBrief(); },
-            openWhatsNew: () => { setDrawer(false); openWhatsNew(); },
-            extra: [
-              { label: dark ? "Dark mode" : "Light mode", icon: dark ? Moon : Sun, onClick: toggleDark,
-                tone: "bg-sky-500/15 text-sky-600 dark:text-sky-400" },
-              { label: "Help", icon: HelpCircle, onClick: () => { setDrawer(false); openHelp(); },
-                tone: "bg-violet-500/15 text-violet-600 dark:text-violet-400" },
-            ],
-          })}
+        <MobileNotices
+          feed={feed}
+          unread={unread}
+          isFresh={(item) => isUnread(item, clearedAt)}
+          styleFor={notifStyle}
+          timeAgo={timeAgo}
+          onClear={() => {
+            db.clearNotifications();
+            setClearedAt(db.getNotifClearedAt());
+          }}
+          onSeeAll={() => {
+            setNotifOpen(false);
+            navigate("/activity");
+          }}
+          onClose={() => setNotifOpen(false)}
         />
       )}
+
+      {/* "You", as a sheet from the thumb. See mobile/MobileMenu.jsx for
+          why this is no longer a drawer from the left. */}
+      {drawer && (
+        <MobileMenu
+          shopName={settings.shopName}
+          userName={user?.name}
+          initial={initial}
+          planTitle={tier === "free" ? "You are on the free TechDesk" : tierLabel(tier)}
+          planLine={
+            tier === "free"
+              ? "See what Business and Enterprise open up"
+              : "Tap to renew, or see what you get"
+          }
+          planTone={restricted ? "warn" : "accent"}
+          onPlan={() => {
+            setDrawer(false);
+            onOpenActivation?.();
+          }}
+          places={items.filter((i) => !i.onBar)}
+          tools={tools}
+          search={{ value: query, onChange: setQuery, results }}
+          onGo={go}
+          dark={dark}
+          onToggleDark={toggleDark}
+          showSignOut={IS_DESKTOP_APP}
+          onSignOut={signOut}
+          onQuit={() => (window.techdesk?.quit ? window.techdesk.quit() : window.close())}
+          onClose={() => { setDrawer(false); setQuery(""); }}
+        />
+      )}
+
     </>
   );
 }

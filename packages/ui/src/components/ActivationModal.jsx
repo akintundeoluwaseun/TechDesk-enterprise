@@ -14,6 +14,9 @@ import { formatCode } from "../lib/activationCode";
 import { BODY_LENGTH as PLAN_BODY, PREFIX as PLAN_PREFIX, periodDays } from "../lib/planCode";
 import { OWNER_WHATSAPP_DISPLAY, buyLink, formatNaira, monthsFree, planPrice } from "../lib/planPrices";
 import { platform } from "@techdesk/platform";
+import { useIsPhone } from "../lib/useIsPhone";
+import MobilePlans from "../mobile/MobilePlans";
+import { TAP } from "../lib/icons";
 
 // Shown until the server's price list arrives, and if it never does. The
 // checkout itself always charges the server's price, never these.
@@ -124,6 +127,13 @@ export default function ActivationModal({ onClose }) {
   const { settings } = useSettings();
   const [note, setNote] = useState("");
 
+  const phone = useIsPhone();
+  // A month or a year. Only the phone flow asks: the in-app checkout is
+  // monthly only, so a year is bought the way it always was -- the PIN sent
+  // over, the code sent back -- and the picker says which is which rather
+  // than quietly offering one and charging for the other.
+  const [period, setPeriod] = useState("monthly");
+
   // Which tier this screen is open on. Null while the shop is still picking.
   const [chosenTier, setChosenTier] = useState(null);
   // The first screen is two buttons: "Pay online" and "I have a code".
@@ -192,6 +202,8 @@ export default function ActivationModal({ onClose }) {
   useCloseOnBack(true, onClose);
   useCloseOnBack(view !== "home" && chosenTier === null && !branchForm, () => setView("home"));
   useCloseOnBack(chosenTier !== null, backToPlans);
+  // A phone adds one more level: the way you are paying sits inside the plan.
+  useCloseOnBack(payStep !== "idle", resetPay);
   function goBack() {
     if (chosenTier) return backToPlans();
     if (branchForm) { setBranchForm(false); resetPay(); return; }
@@ -361,6 +373,328 @@ export default function ActivationModal({ onClose }) {
       for (const p of list || []) if (p.paid) await playActivate(p, { quiet: true });
     }).catch(() => {});
   }, [billing, pin]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // --------------------------------------------------------------- a phone
+  //
+  // The same money, asked one question at a time: month or year, then which
+  // plan, then that plan on its own, then how to pay for it. Nothing below
+  // this line decides a price or charges anything -- every handler here is
+  // the one the desktop screen uses. See mobile/MobilePlans.jsx.
+  //
+  // Naira figures and the WhatsApp line are barred from the Play build, so
+  // where they are barred the phone shows Google's own prices, or the
+  // server's dollars, and no outside way to pay. See lib/store.js.
+  const openPrices = !PLAY_STORE;
+  const candidates = TIERS.filter((candidate) => isUpgrade(tier, candidate));
+  const playKind = (candidate) => (candidate === "enterprise" && upgradeOnly ? "upgrade" : candidate);
+
+  function phonePlan(candidate) {
+    const meta2 = TIER_META[candidate];
+    const naira = openPrices && !billing ? planPrice(candidate, period) : null;
+    const free = monthsFree(candidate);
+    return {
+      tier: candidate,
+      title: meta2.label,
+      eyebrow: meta2.label.replace("TechDesk ", ""),
+      price: testing
+        ? "Free"
+        : billing
+          ? playPrices[billing.ids[playKind(candidate)]] || usd(priceFor(candidate))
+          : naira != null
+            ? formatNaira(naira)
+            : usd(priceFor(candidate)),
+      per: testing ? "while we test" : period === "yearly" && naira != null ? "a year" : "a month",
+      save:
+        !testing && period === "yearly" && naira != null && free > 0
+          ? `${free} months free against paying monthly`
+          : null,
+      badge: candidate === "business" && candidates.length > 1 ? "Most shops" : null,
+      // On the cards: what that tier itself is, over the one below it. On
+      // its own page: what THIS shop gains, which for a shop skipping
+      // straight to Enterprise is both tiers' worth.
+      gains: ownFeatures(candidate),
+      cta: "Choose how to pay",
+      smallPrint: testing
+        ? "No payment is taken while TechDesk is being tested."
+        : [
+            productFor(candidate) === "upgrade" && !billing
+              ? `You are on Business, so paying by card costs only ${usd(priceFor(candidate))} for the rest of this month, then ${formatNaira(planPrice("enterprise", "monthly"))} a month.`
+              : null,
+            billing ? "Charged by Google Play." : "Paid by card, bank transfer or USSD, or by transfer over WhatsApp.",
+            "Your records stay exactly where they are — nothing to download, nothing to reinstall.",
+          ].filter(Boolean).join(" "),
+    };
+  }
+
+  // "Ended" is a licence the server knows about that has run down -- not a
+  // shop whose licence was never looked up, which is every offline shop.
+  const ended = paid && licence?.found && !running && boughtTier !== "free";
+  const phonePlans = candidates.map(phonePlan);
+  const phoneChosen = chosenTier
+    ? { ...phonePlan(chosenTier), gains: renewing ? [] : gains, title: renewing ? `Renew ${chosen.label}` : chosen.label }
+    : null;
+
+  const phoneMethods = billing
+    ? [{
+        id: "play", label: playBusy ? "Waiting for Google Play…" : "Google Play", icon: CreditCard,
+        sub: "Your usual Google account", onClick: () => playBuy(playKind(chosenTier)),
+      }]
+    : [
+        period === "monthly" && {
+          id: "online", label: "Card, bank transfer or USSD", icon: CreditCard,
+          sub: `Pay now and it unlocks straight away. Charged as ${usd(priceFor(chosenTier))}, in naira at today’s rate.`,
+          onClick: () => setPayStep("email"),
+        },
+        openPrices && {
+          id: "whatsapp", label: "Pay by transfer, ask on WhatsApp", icon: MessageCircle, tone: "whatsapp",
+          sub: `Send your PIN to ${OWNER_WHATSAPP_DISPLAY}; we send the code back.`,
+          href: buyLink(pin, chosenTier, period),
+        },
+      ].filter(Boolean);
+
+  const phoneExtras = [
+    renewTier && !testing && !billing && {
+      id: "renew", label: `Renew ${TIER_META[renewTier].label}`, icon: RefreshCw,
+      sub: running ? `Added on after ${humanDate(licence.expiresAt)}, so you lose nothing by renewing early` : "Switch it back on today",
+      onClick: () => pick(renewTier, { renew: true }),
+    },
+    tier === "enterprise" && !testing && !billing && {
+      id: "branches", label: "Add head-office branches", icon: Building2,
+      sub: `2 are included. ${usd(prices.branch?.amount)} a month for each one after that`,
+      onClick: () => { setBranchForm(true); resetPay(); },
+    },
+    {
+      id: "code", label: "I have a code", icon: KeyRound,
+      sub: "Enter the code TechDesk sent for this phone",
+      onClick: () => { setView("code"); resetPay(); },
+    },
+  ].filter(Boolean);
+
+  const phoneCard = t.dark ? "bg-neutral-900 border border-white/[0.07]" : "bg-white border border-neutral-200/80";
+  const bigButton = `w-full rounded-2xl text-[16px] font-bold ${t.dark ? "bg-white text-black" : "bg-neutral-900 text-white"}`;
+  const bigInput = `w-full rounded-2xl px-4 text-[16px] outline-none ${t.inputBg}`;
+
+  const phonePay = payStep === "idle" ? null : (
+    <div className="mt-1">
+      {payStep === "email" && (
+        <>
+          <label htmlFor="pay-email-phone" className={`block text-[13px] font-semibold mb-1.5 ${t.textPrimary}`}>
+            Where should the receipt go?
+          </label>
+          <input
+            id="pay-email-phone"
+            type="email"
+            inputMode="email"
+            value={payEmail}
+            onChange={(e) => { setPayEmail(e.target.value); setPayError(""); }}
+            placeholder="you@example.com"
+            autoComplete="email"
+            style={{ minHeight: TAP + 6 }}
+            className={`${bigInput} mb-3`}
+          />
+          {!branchForm && (
+            <>
+              <label htmlFor="pay-promo-phone" className={`block text-[13px] font-semibold mb-1.5 ${t.textPrimary}`}>
+                Promo code <span className={`font-normal ${t.textMuted}`}>(if you have one)</span>
+              </label>
+              <input
+                id="pay-promo-phone"
+                type="text"
+                value={promo}
+                onChange={(e) => { setPromo(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20)); setPayError(""); }}
+                placeholder="e.g. LAUNCH20"
+                autoComplete="off"
+                style={{ minHeight: TAP + 6 }}
+                className={`${bigInput} tracking-wider mb-3`}
+              />
+            </>
+          )}
+          {payError && <p className="text-[13px] text-red-500 mb-3">{payError}</p>}
+          <button type="button" onClick={startPayment} style={{ minHeight: TAP + 8 }} className={bigButton}>
+            Continue to payment
+          </button>
+        </>
+      )}
+
+      {(payStep === "paying" || payStep === "confirming") && (
+        <p className={`text-[15px] ${t.textSecondary}`}>
+          {payStep === "paying" ? "Opening secure checkout…" : "Confirming your payment…"}
+        </p>
+      )}
+
+      {(payStep === "waiting" || payStep === "failed") && (
+        <>
+          <p className="text-[15px] text-red-500 mb-1">{payError}</p>
+          {payTxRef && <p className={`text-[12px] mb-3 ${t.textMuted}`}>Reference: {payTxRef}</p>}
+          <button
+            type="button"
+            onClick={() => (payStep === "waiting" ? claim(payTxRef) : setPayStep("email"))}
+            style={{ minHeight: TAP + 8 }}
+            className={bigButton}
+          >
+            {payStep === "waiting" ? "Check again" : "Try again"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+
+  const phoneFree = chosenTier && testing && !renewing && (payStep === "idle" || payStep === "paying") ? (
+    <>
+      <button
+        type="button"
+        onClick={upgradeFree}
+        disabled={payStep === "paying"}
+        style={{ minHeight: TAP + 8 }}
+        className={`${bigButton} disabled:opacity-60`}
+      >
+        {payStep === "paying" ? "Switching it on…" : "Switch it on free while we test"}
+      </button>
+      {payError && <p className="text-[13px] text-red-500 mt-2">{payError}</p>}
+    </>
+  ) : null;
+
+  const phoneCode = (
+    <>
+      <div className={`rounded-[22px] px-5 py-5 mb-3 text-center ${phoneCard}`}>
+        <div className={`text-[11px] font-bold uppercase tracking-[0.12em] ${t.textMuted}`}>This phone&rsquo;s PIN</div>
+        <div className={`font-mono text-[40px] font-bold tracking-[0.18em] leading-none mt-2 ${t.textPrimary}`}>{pin || "…"}</div>
+        <p className={`text-[13px] leading-snug mt-3 ${t.textMuted}`}>
+          A code is made for this PIN and no other phone. No code yet? Send the PIN over and we send one back.
+        </p>
+        {openPrices && (
+          <a
+            href={`https://wa.me/2348076911614?text=${encodeURIComponent(`Hello TechDesk, my PIN is ${pin || ""}. I'd like ${tier === "business" ? "to upgrade to Enterprise" : "an activation code"}.`)}`}
+            target="_blank" rel="noopener noreferrer"
+            style={{ minHeight: TAP, background: "#25D366" }}
+            className="inline-flex items-center justify-center gap-2 mt-3 px-5 rounded-full text-[15px] font-semibold text-white"
+          >
+            <MessageCircle className="w-5 h-5" /> Send the PIN on WhatsApp
+          </a>
+        )}
+      </div>
+      <CodeEntry
+        t={t} pin={pin} showPin={false} open big cardClass={phoneCard}
+        verifyCode={verifyCode} refreshLicence={refreshLicence}
+        onApplied={(applied) => { setNote(applied); setView("home"); }}
+      />
+    </>
+  );
+
+  const phoneBranches = (
+    <>
+      <label htmlFor="branch-hq-phone" className={`block text-[13px] font-semibold mb-1.5 ${t.textPrimary}`}>
+        Your head office&rsquo;s email or phone
+      </label>
+      <input
+        id="branch-hq-phone"
+        value={branchHq}
+        onChange={(e) => { setBranchHq(e.target.value); setPayError(""); }}
+        placeholder="hq@yourshop.com or 0803…"
+        style={{ minHeight: TAP + 6 }}
+        className={`${bigInput} mb-3`}
+      />
+      <label htmlFor="branch-qty-phone" className={`block text-[13px] font-semibold mb-1.5 ${t.textPrimary}`}>
+        How many extra branches
+      </label>
+      <div className="flex items-center gap-3 mb-3">
+        <input
+          id="branch-qty-phone"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={50}
+          value={branchQty}
+          onChange={(e) => setBranchQty(Math.max(1, Math.min(50, Math.trunc(Number(e.target.value) || 1))))}
+          style={{ minHeight: TAP + 6 }}
+          className={`${bigInput} w-24`}
+        />
+        <span className={`text-[16px] font-bold ${t.textPrimary}`}>
+          {usd((prices.branch?.amount || 0) * branchQty)} a month
+        </span>
+      </div>
+      {payStep === "idle" && (
+        <>
+          {payError && <p className="text-[13px] text-red-500 mb-2">{payError}</p>}
+          <button
+            type="button"
+            onClick={() => (branchHq.trim() ? setPayStep("email") : setPayError("Enter your head office's email or phone."))}
+            style={{ minHeight: TAP + 8 }}
+            className={bigButton}
+          >
+            Continue
+          </button>
+        </>
+      )}
+    </>
+  );
+
+  const phoneHelp = (
+    <div className={`rounded-[22px] px-4 py-4 ${phoneCard}`}>
+      <div className={`text-[13px] mb-2.5 ${t.textMuted}`}>
+        {paid && upgradeOptions.length === 0
+          ? "Moved to a new phone, or need help?"
+          : "Paid already and it hasn’t unlocked, or need help?"}
+      </div>
+      <a href="tel:+2348076911614" style={{ minHeight: TAP }} className={`flex items-center gap-2.5 text-[15px] font-semibold ${t.textPrimary}`}>
+        <Phone className="w-5 h-5" /> +234 807 691 1614
+      </a>
+      <a href="mailto:techdeskapp@gmail.com" style={{ minHeight: TAP }} className={`flex items-center gap-2.5 text-[15px] ${t.textSecondary}`}>
+        <Mail className="w-5 h-5" /> techdeskapp@gmail.com
+      </a>
+    </div>
+  );
+
+  if (phone) {
+    return (
+      <MobilePlans
+        step={view === "code" ? "code" : branchForm ? "branches" : "plans"}
+        statusEyebrow={paid ? "Your plan" : "You are on"}
+        statusTitle={
+          !paid
+            ? "TechDesk, free forever"
+            : ended
+              ? `${TIER_META[licence.tier]?.label || meta.label} has ended`
+              : `${meta.label} is on`
+        }
+        statusLine={
+          !paid
+            ? "A whole working shop, free, for as long as you like. A plan opens the rest of it."
+            : ended
+              ? `It ended on ${humanDate(licence.expiresAt)}. Renew to switch it back on — every record is still here.`
+              : running
+                ? `Runs until ${humanDate(licence.expiresAt)}${left !== null && left <= 30 ? ` — ${left} day${left === 1 ? "" : "s"} left` : ""}.${upgradeOptions.length === 0 ? " Every feature is open on this phone." : ""}`
+                : upgradeOptions.length === 0
+                  ? `Every feature is open on this phone.${newest ? ` Unlocked ${humanDate(newest.at)}.` : ""}`
+                  : `Every ${meta.label.replace("TechDesk ", "").toLowerCase()} feature is open on this phone.`
+        }
+        statusTone={paid ? "accent" : "calm"}
+        period={testing || billing || phonePlans.length === 0 ? null : period}
+        onPeriod={setPeriod}
+        periodNote={
+          testing || billing || phonePlans.length === 0
+            ? null
+            : period === "yearly"
+              ? "A year is paid by transfer: send your PIN and we send the code back."
+              : "A month can be paid by card, transfer or USSD, right here."
+        }
+        plans={phonePlans}
+        chosen={phoneChosen}
+        onPick={(candidate) => pick(candidate)}
+        extras={phoneExtras}
+        methods={phoneMethods}
+        payOpen={payStep !== "idle"}
+        paySlot={phonePay}
+        freeSlot={phoneFree}
+        codeSlot={phoneCode}
+        branchSlot={phoneBranches}
+        note={note || trialNote || null}
+        helpSlot={phoneHelp}
+        onBack={() => { if (payStep !== "idle") { resetPay(); return; } goBack(); }}
+        onClose={onClose}
+      />
+    );
+  }
 
   return (
     <div className="td-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-6 overflow-y-auto">
@@ -818,7 +1152,7 @@ function codeComplete(typed) {
   return clean.length >= 12;
 }
 
-function CodeEntry({ t, pin, showPin = true, open: startOpen, verifyCode, refreshLicence, onApplied }) {
+function CodeEntry({ t, pin, showPin = true, open: startOpen, big = false, cardClass, verifyCode, refreshLicence, onApplied }) {
   const [open, setOpen] = useState(startOpen);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -867,8 +1201,8 @@ function CodeEntry({ t, pin, showPin = true, open: startOpen, verifyCode, refres
     );
   }
   return (
-    <div className={`rounded-xl p-4 mb-4 ${t.insetBg}`}>
-      <div className={`text-sm font-semibold ${t.textPrimary}`}>Activation code</div>
+    <div className={`${big ? "rounded-[22px] p-5" : "rounded-xl p-4"} mb-4 ${cardClass || t.insetBg}`}>
+      <div className={`${big ? "text-[15px]" : "text-sm"} font-semibold ${t.textPrimary}`}>Activation code</div>
       <p className={`text-xs mt-1 ${t.textSecondary}`}>
         Type the code TechDesk sent for this PIN. A plan code starts with {PLAN_PREFIX} and needs no internet at all.
       </p>
@@ -883,14 +1217,16 @@ function CodeEntry({ t, pin, showPin = true, open: startOpen, verifyCode, refres
         autoCapitalize="characters"
         autoComplete="off"
         spellCheck={false}
-        className={`w-full rounded-xl px-4 py-2.5 text-sm font-mono tracking-widest outline-none mt-2 ${t.inputBg}`}
+        style={big ? { minHeight: TAP + 6 } : undefined}
+        className={`w-full rounded-xl px-4 py-2.5 font-mono tracking-widest outline-none mt-2 ${big ? "text-[17px]" : "text-sm"} ${t.inputBg}`}
       />
       {msg && <p className={`text-xs mt-2 ${msg.bad ? "text-red-500" : "text-emerald-500"}`}>{msg.text}</p>}
       <button
         type="button"
         disabled={busy || !codeComplete(code)}
         onClick={apply}
-        className={`w-full py-2.5 rounded-xl text-sm font-semibold mt-3 disabled:opacity-40 ${t.dark ? "bg-white text-black" : "bg-neutral-900 text-white"}`}
+        style={big ? { minHeight: TAP + 6 } : undefined}
+        className={`w-full py-2.5 rounded-xl font-semibold mt-3 disabled:opacity-40 ${big ? "text-[16px]" : "text-sm"} ${t.dark ? "bg-white text-black" : "bg-neutral-900 text-white"}`}
       >
         {busy ? "Checking…" : "Apply code"}
       </button>
