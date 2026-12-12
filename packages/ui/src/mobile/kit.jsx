@@ -1,5 +1,6 @@
 import React from "react";
 import { useThemeTokens } from "../lib/ThemeContext";
+import { useCloseOnBack } from "../lib/useCloseOnBack";
 import { TAP } from "../lib/icons";
 
 // The phone's own kit.
@@ -308,6 +309,13 @@ export function Empty({ icon: Icon, title, hint, action }) {
  */
 export function Sheet({ title, sub, onClose, children, footer }) {
   const m = useMobileTokens();
+  // Android's back button has to put this away, not navigate out from
+  // under it. A sheet is useState, not a page, so there is nothing in
+  // history for a back press to land on -- useCloseOnBack lends it one.
+  // Without this, tapping back on an open sale's actions left the sheet
+  // behind and moved the app to another screen, or offered to exit; the
+  // sheet only renders while it is open, so `true` is the right signal.
+  useCloseOnBack(true, onClose);
   return (
     <div className="md:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Close" className="td-fade absolute inset-0 bg-black/55" onClick={onClose} />
