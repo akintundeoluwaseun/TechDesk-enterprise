@@ -3,7 +3,8 @@ import { X, Search, Plus, Minus, Trash2 } from "lucide-react";
 import { useThemeTokens } from "../lib/ThemeContext";
 import { useAuth } from "../lib/AuthContext";
 import { db } from "../lib/db";
-import { salePaymentStatus, serialSlots, cleanSerials, joinSerials } from "@techdesk/core";
+import { serialSlots } from "@techdesk/core";
+import { saveSale } from "../lib/saveSale";
 import { currencySymbol, money } from "../lib/currency";
 import { useSettings } from "../lib/SettingsContext";
 import { useCloseOnBack } from "../lib/useCloseOnBack";
@@ -224,68 +225,17 @@ export default function NewSaleModal({ sale, onClose, onCompleted }) {
   }
 
   function completeSale() {
-    if (cart.length === 0) return;
-    const customer = db.findOrCreateCustomer({
-      name: custName || "Walk-in",
-      phone: custPhone,
-      email: custEmail,
-      address: custAddress,
-    });
-
-    const payload = {
-      items: cart.map((i) => ({
-        productId: i.productId,
-        name: i.name,
-        price: i.price,
-        // Carried through, or the report falls back to today's cost.
-        costPrice: Number(i.costPrice || 0),
-        qty: i.qty,
-        imeis: cleanSerials(i.imeis, i.qty),
-        // Kept alongside the list, holding the same serials joined up, so
-        // that everything already reading a line's `imei` -- the invoice
-        // column, the WhatsApp {{imei}} token, search -- goes on working
-        // without being touched, and a sale saved by this version can still
-        // be read by an older one.
-        imei: joinSerials(i.imeis, i.qty),
-        fromInventory: i.fromInventory,
-      })),
-      customerId: customer?.id || null,
-      customerName: customer?.name || "Walk-in",
-      customerPhone: customer?.phone || "",
-      customerEmail: customer?.email || "",
-      customerAddress: customer?.address || "",
-      subtotal,
-      discount: Number(discount) || 0,
-      total,
-      amountPaid: Number(amountPaid) || 0,
-      paymentMethod: payment,
-      // Worked out by the same rule the sales list reads its badge from, so
-      // the two cannot disagree. This was a comparison written out here, and
-      // it differed from that rule in two ways a shop would actually meet: a
-      // sale paid to the last kobo could still be written down as "Pending"
-      // when floating point had left the total a fraction above the amount
-      // typed, and a sale discounted to nothing stayed "Pending" forever,
-      // with no payment that could ever clear it.
-      paymentStatus: salePaymentStatus({ total, amountPaid: Number(amountPaid) || 0 }),
+    const record = saveSale({
+      sale: isEdit ? sale : null,
+      cart,
+      customer: { name: custName, phone: custPhone, email: custEmail, address: custAddress },
+      discount,
+      amountPaid,
+      payment,
       signature,
-    };
-
-    if (isEdit) {
-      db.reconcileInventoryForEdit(sale.items, payload.items);
-      const updated = db.updateSale(sale.id, payload);
-      db.logActivity({
-        type: "sale",
-        message: `Sale ${sale.invoice} edited`,
-        refId: sale.id,
-        actor: user?.name,
-      });
-      onCompleted?.(updated);
-      return;
-    }
-
-    const record = db.createSale(payload);
-    db.logActivity({ type: "sale", message: `New sale ${record.invoice} created`, refId: record.id, actor: user?.name });
-    onCompleted?.(record);
+      actor: user?.name,
+    });
+    if (record) onCompleted?.(record);
   }
 
   return (

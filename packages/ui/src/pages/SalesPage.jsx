@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Plus, Search, MessageCircle, Printer, FileText, Receipt, Pencil, Trash2, Undo2, Lock } from "lucide-react";
 import Topbar from "../components/Topbar";
 import NewSaleModal from "../components/NewSaleModal";
+import MobileNewSale from "../mobile/MobileNewSale";
 import PrintSizeModal from "../components/PrintSizeModal";
 import PeriodGroup from "../components/PeriodGroup";
 import ReturnModal from "../components/ReturnModal";
@@ -509,16 +510,31 @@ export default function SalesPage() {
         />
       )}
 
-      {showModal && (
-        <NewSaleModal
-          sale={editingSale}
-          onClose={() => {
-            setShowModal(false);
-            setEditingSale(null);
-          }}
-          onCompleted={handleCompleted}
-        />
-      )}
+      {/* The one thing a shop does twenty times a day gets the whole phone,
+          as a two-pane screen with a number pad, rather than the desk's
+          dialogue reflowed into a column eight screens long. Both write the
+          sale through the same saveSale(), so they cannot disagree about
+          stock, cost price or the paid badge. */}
+      {showModal &&
+        (phone ? (
+          <MobileNewSale
+            sale={editingSale}
+            onClose={() => {
+              setShowModal(false);
+              setEditingSale(null);
+            }}
+            onCompleted={handleCompleted}
+          />
+        ) : (
+          <NewSaleModal
+            sale={editingSale}
+            onClose={() => {
+              setShowModal(false);
+              setEditingSale(null);
+            }}
+            onCompleted={handleCompleted}
+          />
+        ))}
     </>
   );
 }
