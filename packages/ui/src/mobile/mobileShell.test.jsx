@@ -86,15 +86,15 @@ describe("which shell a screen gets", () => {
     setWidth(true);
     show(<SalesPage />);
     expect(screen.getByPlaceholderText(/Search a customer or receipt/i)).toBeInTheDocument();
-    // The desktop page's own search box must not also be in the document:
-    // one tree, not two hidden behind a class.
-    expect(screen.queryByPlaceholderText(/Search by invoice or customer/i)).toBeNull();
+    // The desktop screen's own search box must not also be in the
+    // document: one tree, not two hidden behind a class.
+    expect(screen.queryByPlaceholderText(/Invoice, customer or item/i)).toBeNull();
   });
 
   it("draws the desktop screen and NOT the phone one", () => {
     setWidth(false);
     show(<SalesPage />);
-    expect(screen.getByPlaceholderText(/Search by invoice or customer/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Invoice, customer or item/i)).toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/Search a customer or receipt/i)).toBeNull();
   });
 });

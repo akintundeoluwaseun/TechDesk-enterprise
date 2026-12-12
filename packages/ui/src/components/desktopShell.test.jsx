@@ -72,17 +72,19 @@ describe("what the pages stopped doing", () => {
   });
 
   it("gives the reports chart readable axes and a fill", () => {
-    const f = src("pages/ReportsPage.jsx");
+    const f = src("desktop/DeskReports.jsx");
     expect(f).toMatch(/tickFormatter=\{AXIS_DAY\}/);
     expect(f).toMatch(/tickFormatter=\{axisMoney\(currencySymbol\(settings\)\)\}/);
-    expect(f).toMatch(/url\(#tdSalesFill\)/);
+    expect(f).toMatch(/url\(#tdDeskSalesFill\)/);
   });
 
   it("draws its own dropdown arrow, except where a page draws one already", () => {
     const css = src("index.css");
     expect(css).toMatch(/select:not\(\[multiple\]\):not\(\[size\]\):not\(\.appearance-none\)/);
-    // Inventory's three filters have their own chevron element, so the
-    // rule has to leave them alone or they get two.
-    expect(src("pages/InventoryPage.jsx")).toMatch(/appearance-none/);
+    // A screen that hand-draws its own chevron opts out with
+    // appearance-none, or the rule gives it a second one. Settings and
+    // the activity log still do; the desktop screens take the app's.
+    expect(src("pages/ActivityLogsPage.jsx")).toMatch(/appearance-none/);
+    expect(src("desktop/DeskStock.jsx")).not.toMatch(/appearance-none/);
   });
 });

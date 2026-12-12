@@ -39,27 +39,26 @@ describe("the inventory counts things, not lines", () => {
   it("says how many items are on the shelf, not just how many products", () => {
     show();
     // 4 + 12 + 30. The old line said "3", which is the number of rows.
-    expect(screen.getByText(/46 items on the shelf/)).toBeInTheDocument();
-    expect(screen.getByText(/3 products/)).toBeInTheDocument();
+    expect(screen.getByText(/3 products · 46 on the shelf/)).toBeInTheDocument();
+    const strip = screen.getByText("Items on the shelf").parentElement;
+    expect(strip.textContent).toMatch(/46/);
   });
 
-  it("shows what the stock of each product is worth, not the price of one", () => {
+  it("shows what the stock of the open product is worth, not the price of one", () => {
     const { container } = show();
     const text = container.textContent;
-    expect(text).toContain("×4");
-    // 4 x 8,000. Shown next to the unit price, because the unit price alone
-    // is the number the shop has to multiply in their head.
+    // 4 x 8,000, on the product the screen is showing. The unit price
+    // alone is the number the shop has to multiply in their head.
+    expect(text).toContain("4 × ₦8,000 on the shelf");
     expect(text).toMatch(/32,000/);
-    expect(text).toMatch(/78,000/);
-    expect(text).toMatch(/45,000/);
   });
 
   it("adds up what is on screen", () => {
     show();
-    // 32,000 + 78,000 + 45,000. Twice on purpose: the header totals the shop,
-    // the row under the list totals what is being looked at, and with no
-    // filter on they are the same number.
-    expect(screen.getAllByText(/155,000/).length).toBeGreaterThan(0);
+    // 32,000 + 78,000 + 45,000. Twice on purpose: the strip totals what
+    // is in view, the line under the list totals the same thing where
+    // the eye already is, at the foot of the list.
+    expect(screen.getAllByText(/155,000/).length).toBeGreaterThan(1);
   });
 
   it("does not let a negative count take stock away from the total", () => {
@@ -67,14 +66,14 @@ describe("the inventory counts things, not lines", () => {
     // subtract would quietly report less stock, and less value, than the shop
     // has -- and a shop that trusts the number would under-order.
     show([...STOCK, { id: "p4", name: "Mystery", price: 5000, stock: -3 }]);
-    expect(screen.getByText(/46 items on the shelf/)).toBeInTheDocument();
+    expect(screen.getByText(/46 on the shelf/)).toBeInTheDocument();
     expect(screen.getAllByText(/155,000/).length).toBeGreaterThan(0);
   });
 
   it("says nothing about value for a product with none in stock", () => {
     const { container } = show([{ id: "p9", name: "Out of it", price: 5000, stock: 0 }]);
-    // Zero times anything is zero, and a row reading "x0 = 0" is noise on
-    // every sold-out line.
-    expect(container.textContent).not.toContain("×0");
+    // Zero times anything is zero, and a line reading "0 x N5,000 =
+    // N0" is noise on every sold-out product.
+    expect(container.textContent).not.toContain("0 × ");
   });
 });

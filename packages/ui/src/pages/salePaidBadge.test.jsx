@@ -54,10 +54,13 @@ function show(sales) {
   );
 }
 
-// The badge, not the dropdown underneath it: the dropdown lists every status
-// as an <option>, so a plain text match finds "Paid" on a sale that is not.
+// The badge on the open sale -- not the dropdown underneath it, which
+// lists every status as an <option>, and not the one on the row in the
+// list, which is the same state said twice in two panes.
 function badge(word) {
-  return screen.queryAllByText(word).filter((el) => el.tagName === "SPAN");
+  return screen
+    .queryAllByText(word)
+    .filter((el) => el.tagName === "SPAN" && !el.closest('[role="listbox"]'));
 }
 
 describe("a sale that has been paid for says so", () => {
@@ -86,8 +89,9 @@ describe("printing a receipt that is not settled asks first", () => {
     show([STILL_OWING]);
     fireEvent.click(screen.getByText("Print"));
     expect(screen.getByText(/still says partial/i)).toBeInTheDocument();
-    // The balance is on the card so the answer does not rest on remembering it.
-    expect(screen.getByText(/1,500/)).toBeInTheDocument();
+    // The balance is on the screen so the answer does not rest on
+    // remembering it.
+    expect(screen.getAllByText(/1,500/).length).toBeGreaterThan(0);
   });
 
   it("lets the shop carry on -- shops do print on part payment", () => {

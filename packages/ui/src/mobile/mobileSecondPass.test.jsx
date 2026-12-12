@@ -190,16 +190,17 @@ describe("the phone's Reports screen", () => {
     expect(screen.getByRole("heading", { name: /^Reports$/ })).toBeInTheDocument();
     expect(screen.getByText(/Money in,/)).toBeInTheDocument();
     expect(screen.getByText("Sales made")).toBeInTheDocument();
-    // The desktop page's column headers must not be here: those are the
+    // The desktop screen's own tables must not be here: those are the
     // ones that turn into unlabelled stacked numbers at 390px.
-    expect(screen.queryByText("Top products")).toBeNull();
+    expect(screen.queryByText("What came in, day by day")).toBeNull();
     expect(screen.getByText("What sold best")).toBeInTheDocument();
   });
 
-  it("draws the desktop page on a desktop", () => {
+  it("draws the desktop screen on a desktop", () => {
     setWidth(false);
     show(<ReportsPage />);
-    expect(screen.getByText("Top products")).toBeInTheDocument();
+    expect(screen.getByText("What came in, day by day")).toBeInTheDocument();
+    expect(screen.getByText("Who did the work")).toBeInTheDocument();
     expect(screen.queryByText("What sold best")).toBeNull();
   });
 });
