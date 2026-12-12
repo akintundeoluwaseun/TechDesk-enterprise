@@ -8,6 +8,8 @@ import { generateReportPdf } from "../lib/generateReportPdf";
 import { downloadCsv } from "../lib/csv";
 import { money } from "../lib/currency";
 import { useSettings } from "../lib/SettingsContext";
+import { useIsPhone } from "../lib/useIsPhone";
+import MobileReports from "../mobile/MobileReports";
 
 const FILTERS = [
   { key: "today", label: "Today" },
@@ -18,6 +20,7 @@ const FILTERS = [
 
 export default function ReportsPage() {
   const t = useThemeTokens();
+  const phone = useIsPhone();
   const { settings } = useSettings();
   const [filter, setFilter] = useState("30d");
   const report = useMemo(() => computeReport(filter), [filter]);
@@ -53,6 +56,21 @@ export default function ReportsPage() {
   ];
 
   return (
+    <>
+      {/* A phone gets its own screen; see mobile/MobileReports.jsx. Every
+          table on this page is grid-cols-1 below md, which turns each row
+          into four unlabelled stacked numbers. */}
+      {phone && (
+        <MobileReports
+          report={report}
+          period={filter}
+          onPeriod={setFilter}
+          onPdf={handleDownload}
+          onCsv={handleDownloadCsv}
+        />
+      )}
+
+    {!phone && (
     <div className="flex-1 p-4 md:p-8">
       <Topbar
         title="Reports"
@@ -230,5 +248,7 @@ export default function ReportsPage() {
         </div>
       </div>
     </div>
+    )}
+    </>
   );
 }

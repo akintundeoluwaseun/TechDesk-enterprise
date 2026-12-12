@@ -8,9 +8,12 @@ import { useAuth } from "../lib/AuthContext";
 import { money } from "../lib/currency";
 import { customerTotals, customersSummary, customerKey } from "@techdesk/core";
 import { db } from "../lib/db";
+import { useIsPhone } from "../lib/useIsPhone";
+import MobileCustomers from "../mobile/MobileCustomers";
 
 export default function CustomersPage() {
   const t = useThemeTokens();
+  const phone = useIsPhone();
   const { settings } = useSettings();
   const { isAdmin } = useAuth();
   const [customers, setCustomers] = useState(() => db.getCustomers());
@@ -54,6 +57,20 @@ export default function CustomersPage() {
   }
 
   return (
+    <>
+      {/* A phone gets its own screen; see mobile/MobileCustomers.jsx. */}
+      {phone && (
+        <MobileCustomers
+          customers={customers}
+          totals={totals}
+          canSeeMoney={isAdmin}
+          onNew={() => { setEditing(null); setShowModal(true); }}
+          onEdit={(c) => { setEditing(c); setShowModal(true); }}
+          onDelete={handleDelete}
+        />
+      )}
+
+    {!phone && (
     <div className="flex-1 p-4 md:p-8">
       <Topbar
         title="Customers"
@@ -168,6 +185,10 @@ export default function CustomersPage() {
         </div>
       )}
 
+    </div>
+    )}
+
+      {/* Outside the desktop branch: a phone opens the same modal. */}
       {showModal && (
         <CustomerModal
           customer={editing}
@@ -178,6 +199,6 @@ export default function CustomersPage() {
           onSaved={handleSaved}
         />
       )}
-    </div>
+    </>
   );
 }

@@ -271,7 +271,7 @@ export function FadeOut() {
 }
 
 /** An empty state that says what to do, not that there is nothing. */
-export function Empty({ icon: Icon, title, hint }) {
+export function Empty({ icon: Icon, title, hint, action }) {
   const m = useMobileTokens();
   return (
     <div className="px-5 py-14 text-center">
@@ -281,7 +281,17 @@ export function Empty({ icon: Icon, title, hint }) {
         </span>
       )}
       <p className={`text-[17px] font-semibold ${m.title}`}>{title}</p>
-      {hint && <p className={`text-sm mt-1.5 ${m.muted}`}>{hint}</p>}
+      {hint && <p className={`text-sm mt-1.5 ${m.muted} max-w-[17rem] mx-auto leading-relaxed`}>{hint}</p>}
+      {action && (
+        <button
+          type="button"
+          onClick={action.onClick}
+          style={{ minHeight: TAP, background: ACCENT, boxShadow: ACCENT_SHADOW }}
+          className="mt-5 inline-flex items-center justify-center px-5 rounded-2xl text-white text-[15px] font-semibold active:scale-[0.98] transition"
+        >
+          {action.label}
+        </button>
+      )}
     </div>
   );
 }
@@ -334,11 +344,16 @@ export function Sheet({ title, sub, onClose, children, footer }) {
 }
 
 /** One action inside a sheet: full width, 52px, icon then label. */
-export function SheetAction({ icon: Icon, children, onClick, danger = false, className = "", ...rest }) {
+export function SheetAction({ icon: Icon, children, onClick, href, danger = false, className = "", ...rest }) {
   const m = useMobileTokens();
+  // Calling a customer and opening WhatsApp are links, not buttons: on a
+  // phone the OS has to be handed a tel: or an https: for it to offer the
+  // dialler, and window.open from a tap handler is what pop-up blockers
+  // eat first.
+  const Tag = href ? "a" : "button";
   return (
-    <button
-      type="button"
+    <Tag
+      {...(href ? { href, target: href.startsWith("http") ? "_blank" : undefined, rel: href.startsWith("http") ? "noreferrer" : undefined } : { type: "button" })}
       onClick={onClick}
       style={{ minHeight: 52 }}
       className={`w-full flex items-center gap-3.5 px-4 rounded-[16px] text-[15px] font-medium text-left ${
@@ -350,6 +365,6 @@ export function SheetAction({ icon: Icon, children, onClick, danger = false, cla
     >
       {Icon && <Icon className="w-[21px] h-[21px] shrink-0" strokeWidth={1.9} />}
       <span className="min-w-0 truncate">{children}</span>
-    </button>
+    </Tag>
   );
 }
