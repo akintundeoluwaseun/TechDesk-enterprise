@@ -3,6 +3,8 @@ import { ShoppingCart, Wrench, Box, Users, ArrowLeftRight, Shield, Settings, Che
 import Topbar from "../components/Topbar";
 import { useThemeTokens } from "../lib/ThemeContext";
 import { db } from "../lib/db";
+import { useIsPhone } from "../lib/useIsPhone";
+import MobileActivity from "../mobile/MobileActivity";
 
 const CATEGORIES = [
   { key: "sale", label: "Sale", icon: ShoppingCart, color: "text-emerald-500", bg: "bg-emerald-500/10" },
@@ -54,6 +56,7 @@ function titleFor(entry) {
 
 export default function ActivityLogsPage() {
   const t = useThemeTokens();
+  const phone = useIsPhone();
   const [activity] = useState(() => db.getActivity());
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
@@ -79,13 +82,18 @@ export default function ActivityLogsPage() {
     return true;
   });
 
+  // A phone gets the log itself, not seven counter tiles above it. See
+  // mobile/MobileActivity.jsx.
+  if (phone) {
+    return <MobileActivity activity={activity} categories={CATEGORIES} titleFor={titleFor} />;
+  }
+
   return (
     <div className="flex-1 p-4 md:p-8">
       <Topbar title="Activity Logs" />
 
-      {/* Two across on a phone, not one. Seven full-width tiles pushed the
-          log itself off the bottom of the screen, and the column list had
-          two conflicting sm: widths fighting each other in the CSS. */}
+      {/* Four across, then seven. A phone never sees these: there the
+          counters ARE the filter, one chip each. */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 sm:gap-4 mb-6">
         {CATEGORIES.map((c) => {
           const Icon = c.icon;

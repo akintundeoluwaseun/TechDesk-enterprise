@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { X, Wallet, MessageCircle, Phone, CalendarClock, BadgeCheck, ChevronDown, Undo2, Landmark, Pencil } from "lucide-react";
+import { Wallet, MessageCircle, Phone, CalendarClock, BadgeCheck, ChevronDown, Undo2, Landmark, Pencil } from "lucide-react";
 import { addHistory, debtors, chaseMessage, markChased, setPromise, recordPayment, runChaseUndo, TONE_LABEL, LANGS, VOICE_PAYMENT_METHODS } from "@techdesk/core";
 import { useThemeTokens } from "../lib/ThemeContext";
 import { useCloseOnBack } from "../lib/useCloseOnBack";
+import { Grabber, ToolClose } from "../mobile/kit";
 import { useAuth, canAccess } from "../lib/AuthContext";
 import { useSettings } from "../lib/SettingsContext";
 import { money } from "../lib/currency";
@@ -107,22 +108,30 @@ function DebtorCard({ d, t, settings, fmt, lang, focus, onChanged, payTo, actor 
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 mt-2">
+      {/* On a phone these are four targets on a card a thumb is already
+          resting on, so they are a grid of real buttons -- Message across
+          the top, because that is what this tool is for -- and not four
+          30px pills wrapping onto two ragged lines. A desktop keeps the
+          pills: a pointer does not need the room, and a row of wide
+          buttons in a 480px dialog looks like a form. */}
+      <div className="grid grid-cols-2 gap-2 mt-3 md:flex md:flex-wrap md:mt-2">
         <button type="button" onClick={() => setOpen(open === "message" ? null : "message")}
-          className="flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-full bg-emerald-500 text-white">
+          className="col-span-2 flex items-center justify-center md:justify-start gap-1.5 text-sm font-semibold px-3 min-h-[44px] md:min-h-0 md:py-1.5 rounded-2xl md:rounded-full bg-emerald-500 text-white">
           <MessageCircle className="w-4 h-4" /> Message
         </button>
         {d.phone && (
           // A plain link: the Android WebView hands tel: to the phone's dialer.
           <a href={`tel:${String(d.phone).replace(/[^\d+]/g, "")}`}
-            className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full ${t.pillBg}`}>
+            className={`flex items-center justify-center md:justify-start gap-1.5 text-sm px-3 min-h-[44px] md:min-h-0 md:py-1.5 rounded-2xl md:rounded-full ${t.pillBg}`}>
             <Phone className="w-4 h-4" /> Call
           </a>
         )}
-        <button type="button" onClick={() => setOpen(open === "pay" ? null : "pay")} className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full ${t.pillBg}`}>
+        <button type="button" onClick={() => setOpen(open === "pay" ? null : "pay")}
+          className={`flex items-center justify-center md:justify-start gap-1.5 text-sm px-3 min-h-[44px] md:min-h-0 md:py-1.5 rounded-2xl md:rounded-full ${t.pillBg}`}>
           <BadgeCheck className="w-4 h-4" /> They paid
         </button>
-        <button type="button" onClick={() => setOpen(open === "promise" ? null : "promise")} className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full ${t.pillBg}`}>
+        <button type="button" onClick={() => setOpen(open === "promise" ? null : "promise")}
+          className={`${d.phone ? "col-span-2" : ""} flex items-center justify-center md:justify-start gap-1.5 text-sm px-3 min-h-[44px] md:min-h-0 md:py-1.5 rounded-2xl md:rounded-full ${t.pillBg}`}>
           <CalendarClock className="w-4 h-4" /> Promised
         </button>
       </div>
@@ -207,8 +216,9 @@ export default function MoneyChaser({ onClose, focusKey = null }) {
 
   return (
     <div className="td-overlay fixed inset-0 z-[75] flex items-end sm:items-center justify-center bg-black/60 sm:p-6" role="dialog" aria-modal="true" aria-label="Money owed">
-      <div className={`w-full sm:max-w-lg h-[94vh] sm:h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl overflow-hidden ${t.cardBg}`}>
-        <div className={`flex items-start gap-3 px-5 pt-5 pb-4 border-b ${t.divider}`}>
+      <div className={`td-tool w-full sm:max-w-lg max-h-[94vh] sm:h-[88vh] flex flex-col rounded-t-[28px] sm:rounded-3xl overflow-hidden ${t.cardBg}`}>
+        <Grabber />
+        <div className={`flex items-start gap-3 px-5 pt-2 sm:pt-5 pb-4 border-b ${t.divider}`}>
           <span className="w-10 h-10 shrink-0 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center"><Wallet className="w-5 h-5" /></span>
           <div className="flex-1 min-w-0">
             <h2 className={`text-lg font-bold ${t.textPrimary}`}>Money owed to you</h2>
@@ -216,7 +226,7 @@ export default function MoneyChaser({ onClose, focusKey = null }) {
               <span className="font-semibold tabular-nums text-amber-500">{fmt(total)}</span> from {list.length} customer{list.length === 1 ? "" : "s"}
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className={t.textMuted}><X className="w-5 h-5" /></button>
+          <ToolClose onClose={onClose} />
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
@@ -272,13 +282,21 @@ export default function MoneyChaser({ onClose, focusKey = null }) {
             const sum = items.reduce((n, d) => n + d.total, 0);
             return (
               <section key={sec.status}>
-                <button type="button" disabled={!sec.collapsed} onClick={() => setShowRecent((v) => !v)} className="w-full flex items-center gap-2 mb-2 text-left">
+                <button type="button" disabled={!sec.collapsed} onClick={() => setShowRecent((v) => !v)}
+                  className={`w-full flex items-center gap-2 mb-2 text-left disabled:cursor-default ${
+                    sec.collapsed ? `rounded-2xl px-3.5 md:px-0 md:rounded-none ${t.insetBg} md:bg-transparent md:dark:bg-transparent` : ""
+                  }`}>
                   <h3 className={`text-xs font-bold uppercase tracking-wider ${t.textMuted}`}>{sec.title} ({items.length})</h3>
                   {items.length > 0 && <span className={`text-xs tabular-nums ${t.textMuted}`}>· {fmt(sum)}</span>}
                   {sec.collapsed && <ChevronDown className={`w-4 h-4 ml-auto ${t.textMuted} ${hidden ? "" : "rotate-180"}`} />}
                 </button>
                 {sec.note && !hidden && <p className={`text-xs mb-2 ${t.textMuted}`}>{sec.note}</p>}
-                {!items.length && sec.empty && <p className={`text-sm ${t.textSecondary}`}>{sec.empty}</p>}
+                {!items.length && sec.empty && (
+                  <div className={`rounded-2xl px-4 py-5 text-center ${t.insetBg}`}>
+                    <BadgeCheck className="w-7 h-7 mx-auto text-emerald-500" />
+                    <p className={`text-sm mt-1.5 ${t.textSecondary}`}>{sec.empty}</p>
+                  </div>
+                )}
                 {!hidden && (
                   <div className="space-y-2">
                     {items.map((d) => (

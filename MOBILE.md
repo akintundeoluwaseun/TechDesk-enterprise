@@ -217,10 +217,63 @@ pages", and "if I click on subscribe, it will not just show a long list."
     Email field. The floating bar's top edge is about 116px with the safe
     area, so it belongs just above that.
 
+## The fourth pass: one face, the log, and the tools
+
+38. **The shop's own face, everywhere the shop appears.**
+    `components/ShopMark.jsx`. The logo a shop uploads in Settings reached
+    its receipts and nothing else: the phone's header and menu showed the
+    initial of whoever was signed in, and the desktop sidebar showed
+    TechDesk's own mark. All three now draw the shop -- its logo if it has
+    one, the first letter of its name if not -- from one component, so the
+    picture in Settings and the picture in the header are the same
+    picture. The sidebar keeps the TechDesk mark as its fallback: an empty
+    shop name in the corner of a desktop window is not a brand.
+39. **Activity is a log, not a report.** `mobile/MobileActivity.jsx`. The
+    desktop page opens with seven counter tiles -- how many sales, how
+    many repairs, how many settings changes -- above the thing you came
+    for. A phone gets the log itself: a search box, chips for only the
+    kinds this shop has actually done, and the entries grouped under
+    Today, Yesterday and then the date. Nobody scrolling a log at the
+    counter needs to be told how many rows it has.
+40. **The tools stop being dialogs.** The morning brief, what's new, the
+    restock planner, the money chaser, the guide and the assistant are
+    panels rather than pages, and they were the last desktop-shaped thing
+    left: a card in the middle of the screen, a 20px X in its corner.
+    Every one of them now rises from the bottom of a phone with the same
+    grabber the menu and the notices have, and stays a centred dialog on
+    a desktop. One way in, one way out, across the whole app.
+41. **A 44px floor inside a tool, in one rule.** `.td-tool` in index.css.
+    Their controls were a mouse's: 26px plus and minus either side of a
+    quantity, a 16px heading that was secretly the button that opened a
+    section, a 20px close. The rule raises buttons, links and form
+    controls inside a tool to 44px in *both* directions -- the icon-only
+    ones need the width as much as the height, which is the one thing the
+    Settings rule does not do -- and only below 768px.
+42. **The guide names each place before explaining it.**
+    `mobile/MobileGuide.jsx`. "How to use TechDesk" was eight paragraphs
+    run together down one column behind grey tiles, with a keyboard
+    shortcut list under them on a device with no keyboard. Now each place
+    is its own card, named in bold, in the colour that place uses
+    elsewhere in the app, so the guide teaches the colour too.
+43. **A short list ends where it ends.** The chaser and the restock
+    planner were pinned to 94% of the screen height whatever they held, so
+    a shop with nobody to chase got its answer and then a field of empty
+    grey. They now take only the room they need, and "Nobody to chase
+    right now" is a card with a tick on it rather than a line of text
+    floating in that field.
+44. **Four actions on a debtor, not four pills.** Message, Call, They paid
+    and Promised wrapped onto two ragged lines of 30px pills on a phone.
+    They are a grid of real buttons now, Message across the top because
+    that is what the tool is for. The desktop keeps the pills: a row of
+    wide buttons in a 480px dialog looks like a form.
+
+Login, the account gate and onboarding were audited in this pass and left
+alone. They were built phone-first -- a 64px PIN keypad, full-width
+buttons, an animated story that is already the phone's -- and there was
+nothing in them to raise.
+
 ## Still open
 
-- Activity is still the desktop page at phone width. It is not a daily
-  screen, which is why it was left.
 - The first-run order is better but not settled: the guided tour, the
   what's-new modal and the "put your name on your receipts" prompt can
   still follow one another on a shop's first evening. They queue rather

@@ -15,17 +15,30 @@ import { useThemeTokens } from "../lib/ThemeContext";
 import { can } from "../lib/tier";
 import { useCloseOnBack } from "../lib/useCloseOnBack";
 import { MOD_KEY_LABEL } from "./Topbar";
+import { useIsPhone } from "../lib/useIsPhone";
+import MobileGuide from "../mobile/MobileGuide";
 
+// Each place in the app, named first and explained after. The phone card
+// shows the two halves apart; the desktop line joins them with a dash, the
+// way it always read.
 const STEPS = [
-  { icon: LayoutGrid, text: "Dashboard — today's sales and repairs at a glance, plus quick actions to start a new sale or repair." },
-  { icon: ShoppingCart, text: "Sales (POS) — ring up a sale, take payment, and print the receipt.",
+  { icon: LayoutGrid, name: "Dashboard", tone: "bg-indigo-500/15 text-indigo-500",
+    what: "Today's sales and repairs at a glance, plus quick actions to start a new sale or repair." },
+  { icon: ShoppingCart, name: "Sales", tone: "bg-emerald-500/15 text-emerald-500",
+    what: "Ring up a sale, take payment, and print the receipt.",
     paid: { feature: "receiptPdf", text: "Save it as a PDF or send it on WhatsApp." } },
-  { icon: Wrench, text: "Repairs — log a device, track it from received to delivered, and print the repair ticket." },
-  { icon: Box, text: "Inventory — track stock and cost vs. selling price, with alerts when something's running low." },
-  { icon: Users, text: "Customers — every customer's contact details and their full sales & repair history." },
-  { icon: BarChart3, text: "Reports — revenue, profit, and repair trends over any time period." },
-  { icon: ClipboardList, text: "Activity Logs — a running history of every sale, repair, and change made on this device." },
-  { icon: SettingsIcon, text: "Settings — shop details, receipt formatting, and backups.",
+  { icon: Wrench, name: "Repairs", tone: "bg-sky-500/15 text-sky-500",
+    what: "Log a device, track it from received to delivered, and print the repair ticket." },
+  { icon: Box, name: "Inventory", tone: "bg-violet-500/15 text-violet-500",
+    what: "Track stock and cost vs. selling price, with alerts when something's running low." },
+  { icon: Users, name: "Customers", tone: "bg-amber-500/15 text-amber-500",
+    what: "Every customer's contact details and their full sales & repair history." },
+  { icon: BarChart3, name: "Reports", tone: "bg-rose-500/15 text-rose-500",
+    what: "Revenue, profit, and repair trends over any time period." },
+  { icon: ClipboardList, name: "Activity", tone: "bg-teal-500/15 text-teal-500",
+    what: "A running history of every sale, repair, and change made on this device." },
+  { icon: SettingsIcon, name: "Settings", tone: "bg-slate-500/15 text-slate-500",
+    what: "Shop details, receipt formatting, and backups.",
     paid: { feature: "staff", text: "Staff accounts and head office live here too." } },
 ];
 
@@ -40,8 +53,28 @@ const SHORTCUTS = [
 export default function TutorialModal({ onClose, onStartTour }) {
   const t = useThemeTokens();
   const [dontShowAgain, setDontShowAgain] = useState(false);
+  const phone = useIsPhone();
   // Same as tapping the X: dismisses without acting on the checkbox.
   useCloseOnBack(true, () => onClose(dontShowAgain));
+
+  if (phone) {
+    return (
+      <MobileGuide
+        steps={STEPS.map((x) => ({
+          icon: x.icon,
+          name: x.name,
+          what: x.what,
+          tone: x.tone,
+          // Named as an upgrade only to a shop that has not got it.
+          extra: x.paid && !can(x.paid.feature) ? `${x.paid.text} (Business)` : null,
+        }))}
+        dontShowAgain={dontShowAgain}
+        onDontShowAgain={setDontShowAgain}
+        onStartTour={onStartTour}
+        onClose={() => onClose(dontShowAgain)}
+      />
+    );
+  }
 
   return (
     <div className="td-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-6">
@@ -54,13 +87,13 @@ export default function TutorialModal({ onClose, onStartTour }) {
         </div>
 
         <div className="flex flex-col gap-3 mb-5 overflow-y-auto">
-          {STEPS.map(({ icon: Icon, text, paid }, i) => (
+          {STEPS.map(({ icon: Icon, name, what, paid }, i) => (
             <div key={i} className="flex items-start gap-3">
               <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${t.pillBg}`}>
                 <Icon className={`w-4 h-4 ${t.textPrimary}`} />
               </div>
               <p className={`text-sm mt-1.5 ${t.textSecondary}`}>
-                {text}
+                {name} — {what.charAt(0).toLowerCase() + what.slice(1)}
                 {/* Named as an upgrade only to a shop that has not got it.
                     A shop that already paid should just read the feature as
                     theirs, not be sold it again. */}

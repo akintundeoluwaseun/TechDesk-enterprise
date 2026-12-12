@@ -71,7 +71,7 @@ function Sheet({ children, onClose, t, label }) {
 
   return (
     <div className="td-overlay fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-6" role="dialog" aria-modal="true" aria-label={label}>
-      <div className={`w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 ${t.cardBg}`}>
+      <div className={`td-tool w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl p-5 ${t.cardBg}`}>
         <div className="flex justify-end -mb-2">
           <button type="button" onClick={onClose} className={t.textMuted} aria-label="Close">
             <X className="w-5 h-5" />
@@ -1020,7 +1020,7 @@ export default function VoiceOrder() {
           {/* Phones: a sheet over a dimmed app. Computers: a chat window in the corner. */}
           <div className="td-overlay fixed inset-0 z-[70] bg-black/50 sm:bg-black/10" onClick={closePanel} />
           <div role="dialog" aria-modal="true" aria-label="TechDesk Assistant"
-            className={`td-pop fixed z-[71] inset-x-0 bottom-0 h-[92vh] sm:inset-auto sm:right-6 sm:bottom-6 sm:w-[420px] sm:h-[min(700px,88vh)] flex flex-col rounded-t-3xl sm:rounded-3xl shadow-2xl border overflow-hidden ${t.cardBg} ${t.divider}`}>
+            className={`td-tool td-pop fixed z-[71] inset-x-0 bottom-0 h-[92vh] sm:inset-auto sm:right-6 sm:bottom-6 sm:w-[420px] sm:h-[min(700px,88vh)] flex flex-col rounded-t-[28px] sm:rounded-3xl shadow-2xl border overflow-hidden ${t.cardBg} ${t.divider}`}>
             <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-br from-indigo-600 to-sky-500 text-white">
               <span className="w-11 h-11 shrink-0 rounded-full bg-white/15 flex items-center justify-center"><AssistantBot size={34} listening={recording} /></span>
               <div className="flex-1 min-w-0">
@@ -1035,7 +1035,7 @@ export default function VoiceOrder() {
                   <GraduationCap className="w-4 h-4 sm:w-3.5 sm:h-3.5" /> <span className="hidden sm:inline">Practice</span>
                 </button>
               )}
-              <button type="button" onClick={closePanel} className="p-1 rounded-full hover:bg-white/15" aria-label="Close"><X className="w-5 h-5" /></button>
+              <button type="button" onClick={closePanel} className="grid place-items-center w-11 h-11 sm:w-auto sm:h-auto sm:p-1 rounded-full hover:bg-white/15" aria-label="Close"><X className="w-5 h-5" /></button>
             </div>
             {/* Three places, always one tap apart: what you can do, the conversation, and what's been done. */}
             <div role="tablist" aria-label="Assistant" className={`grid grid-cols-3 gap-1 p-1 mx-3 mt-3 rounded-2xl ${t.insetBg}`}>

@@ -72,9 +72,13 @@ export default function WhatsNewModal({ onClose }) {
   if (!latest) return null;
 
   return (
-    <div className="td-overlay fixed inset-0 z-[65] flex items-center justify-center bg-black/60 p-4 sm:p-6" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-label="What's new" className={`w-full max-w-md max-h-[88vh] flex flex-col rounded-3xl overflow-hidden ${t.cardBg}`}>
-        <div className="relative shrink-0 overflow-hidden bg-neutral-950 px-6 pt-7 pb-6">
+    <div className="td-overlay fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-6" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      {/* Rises from the bottom on a phone, like the menu and the tools. */}
+      <div role="dialog" aria-label="What's new" className={`td-tool w-full sm:max-w-md max-h-[92vh] sm:max-h-[88vh] flex flex-col rounded-t-[28px] sm:rounded-3xl overflow-hidden ${t.cardBg}`}>
+        <div className="relative shrink-0 overflow-hidden bg-neutral-950 px-6 pt-3 sm:pt-7 pb-6">
+          <div className="sm:hidden relative z-10 grid place-items-center pb-4" aria-hidden="true">
+            <span data-chrome className="block w-10 h-1 rounded-full bg-white/25" />
+          </div>
           <style>{`
             @keyframes wnDrift { to { transform: translate(40px, 20px) scale(1.15); } }
             @keyframes wnPop { from { opacity: 0; transform: scale(.4) rotate(-20deg); } to { opacity: 1; transform: none; } }
@@ -97,7 +101,7 @@ export default function WhatsNewModal({ onClose }) {
             /* z-10: the card's content sits in its own positioned block below this
                in the markup, so without it that block paints over the X and takes
                the taps -- the close button looked dead on a phone. */
-            className="absolute top-4 right-4 z-10 p-2 -m-0.5 rounded-full text-neutral-400 hover:text-white hover:bg-white/10">
+            className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 grid place-items-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 rounded-full bg-white/10 sm:bg-transparent text-neutral-300 sm:text-neutral-400 hover:text-white hover:bg-white/20">
             <X className="w-5 h-5" />
           </button>
 
@@ -123,7 +127,7 @@ export default function WhatsNewModal({ onClose }) {
             <div className={`mt-6 pt-4 border-t ${t.divider}`}>
               <button
                 onClick={() => setShowEarlier((s) => !s)}
-                className={`flex items-center gap-1.5 text-sm font-medium ${t.textSecondary}`}
+                className={`w-full flex items-center justify-between gap-1.5 text-sm font-medium text-left ${t.textSecondary}`}
               >
                 Earlier updates
                 <ChevronDown className={`w-4 h-4 transition-transform ${showEarlier ? "rotate-180" : ""}`} />
@@ -143,7 +147,7 @@ export default function WhatsNewModal({ onClose }) {
           )}
         </div>
 
-        <div className="shrink-0 px-6 pb-6">
+        <div className={`shrink-0 px-6 pt-3 pb-6 border-t sm:border-0 sm:pt-0 ${t.divider} ${t.cardBg}`}>
           <button
             onClick={onClose}
             className={`w-full py-3.5 rounded-2xl font-semibold ${t.dark ? "bg-white text-black" : "bg-neutral-900 text-white"}`}

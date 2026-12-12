@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import BrandMark from "./BrandMark";
+import ShopMark from "./ShopMark";
 import { NavLink } from "react-router-dom";
 import {
   LayoutGrid,
@@ -88,7 +88,8 @@ export default function Sidebar({ onOpenActivation }) {
       <div>
         <div className="flex items-center justify-between px-1 pt-2 pb-1">
           <div className="flex items-center gap-2 min-w-0">
-            <BrandMark className="w-6 h-6 shrink-0" />
+            {/* The shop's logo if it has set one, TechDesk's mark if not. */}
+            <ShopMark size={24} fallback="brand" rounded="rounded-md" className="w-6 h-6" />
             {!collapsed && (
               <span className={`text-base font-bold truncate ${t.textPrimary}`}>{settings.shopName}</span>
             )}

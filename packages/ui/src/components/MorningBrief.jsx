@@ -69,9 +69,17 @@ export default function MorningBrief({ onClose, now }) {
   const up = b.last.change != null && b.last.change >= 0;
 
   return (
-    <div className="td-overlay fixed inset-0 z-[65] flex items-center justify-center bg-black/60 p-4 sm:p-6" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-label="Morning brief" className={`w-full max-w-md max-h-[90vh] flex flex-col rounded-3xl overflow-hidden ${t.cardBg}`}>
-        <div className="relative shrink-0 overflow-hidden px-6 pt-6 pb-5 bg-neutral-950">
+    <div className="td-overlay fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-6" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      {/* On a phone it rises from the bottom like every other panel in the
+          app -- the menu, the notices, the tools. A card floating in the
+          middle of the screen is a desktop dialog, and the brief is the
+          first thing a shop sees in the morning: it should arrive the way
+          the rest of the app does. */}
+      <div role="dialog" aria-label="Morning brief" className={`td-tool w-full sm:max-w-md max-h-[94vh] sm:max-h-[90vh] flex flex-col rounded-t-[28px] sm:rounded-3xl overflow-hidden ${t.cardBg}`}>
+        <div className="relative shrink-0 overflow-hidden px-6 pt-3 sm:pt-6 pb-5 bg-neutral-950">
+          <div className="sm:hidden grid place-items-center pb-3" aria-hidden="true">
+            <span data-chrome className="block w-10 h-1 rounded-full bg-white/25" />
+          </div>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <div className="absolute rounded-full" style={{ width: 320, height: 320, right: -110, bottom: -230, background: "radial-gradient(circle, rgba(251,146,60,.65), rgba(244,63,94,.25) 45%, transparent 70%)" }} />
             <div className="absolute rounded-full" style={{ width: 220, height: 220, left: -90, top: -120, background: "radial-gradient(circle, rgba(99,102,241,.4), transparent 65%)" }} />
@@ -80,7 +88,7 @@ export default function MorningBrief({ onClose, now }) {
             /* z-10: the card's content sits in its own positioned block below this
                in the markup, so without it that block paints over the X and takes
                the taps -- the close button looked dead on a phone. */
-            className="absolute top-4 right-4 z-10 p-2 -m-0.5 rounded-full text-neutral-400 hover:text-white hover:bg-white/10">
+            className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 grid place-items-center w-11 h-11 sm:w-auto sm:h-auto sm:p-2 rounded-full bg-white/10 sm:bg-transparent text-neutral-300 sm:text-neutral-400 hover:text-white hover:bg-white/20">
             <X className="w-5 h-5" />
           </button>
           <div className="relative">
@@ -203,8 +211,8 @@ export default function MorningBrief({ onClose, now }) {
               Start the day
             </button>
           </div>
-          <label className={`flex items-center gap-2 text-xs mt-3 ${t.textMuted}`}>
-            <input type="checkbox" checked={!off} onChange={(e) => { setOff(!e.target.checked); setBriefOff(!e.target.checked); }} className="w-4 h-4 accent-emerald-500" />
+          <label className={`flex items-center gap-2.5 text-xs mt-1 sm:mt-3 min-h-[44px] sm:min-h-0 cursor-pointer ${t.textMuted}`}>
+            <input type="checkbox" checked={!off} onChange={(e) => { setOff(!e.target.checked); setBriefOff(!e.target.checked); }} className="w-5 h-5 sm:w-4 sm:h-4 shrink-0 accent-emerald-500" />
             Show this when I open TechDesk in the morning
           </label>
         </div>

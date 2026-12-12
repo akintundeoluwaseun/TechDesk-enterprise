@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { X, PackageSearch, Minus, Plus, MessageCircle, PackageCheck, Undo2, ChevronDown, Settings2 } from "lucide-react";
+import { PackageSearch, Minus, Plus, MessageCircle, PackageCheck, Undo2, ChevronDown, Settings2 } from "lucide-react";
 import { buildRestockPlan, restockSettings, saveRestockSettings, fitToBudget, orderTotal, orderText, receiveOrder, runRestockUndo, addHistory } from "@techdesk/core";
 import { useThemeTokens } from "../lib/ThemeContext";
 import { useCloseOnBack } from "../lib/useCloseOnBack";
+import { Grabber, ToolClose } from "../mobile/kit";
 import { useAuth } from "../lib/AuthContext";
 import { useSettings } from "../lib/SettingsContext";
 import { money } from "../lib/currency";
@@ -24,11 +25,13 @@ const SECTIONS = [
 function Stepper({ value, onChange, t }) {
   return (
     <div className={`flex items-center rounded-full ${t.insetBg}`}>
-      <button type="button" aria-label="Fewer" onClick={() => onChange(Math.max(0, value - 1))} className="p-1.5"><Minus className="w-3.5 h-3.5" /></button>
+      <button type="button" aria-label="Fewer" onClick={() => onChange(Math.max(0, value - 1))}
+        className="grid place-items-center w-11 h-11 md:w-auto md:h-auto md:p-1.5 rounded-full"><Minus className="w-4 h-4 md:w-3.5 md:h-3.5" /></button>
       <input value={value} inputMode="numeric" aria-label="How many to buy"
         onChange={(e) => onChange(Math.max(0, Math.round(Number(e.target.value.replace(/\D/g, "")) || 0)))}
-        className="w-10 text-center bg-transparent text-sm font-semibold tabular-nums outline-none" />
-      <button type="button" aria-label="More" onClick={() => onChange(value + 1)} className="p-1.5"><Plus className="w-3.5 h-3.5" /></button>
+        className="w-11 md:w-10 text-center bg-transparent text-[15px] md:text-sm font-semibold tabular-nums outline-none" />
+      <button type="button" aria-label="More" onClick={() => onChange(value + 1)}
+        className="grid place-items-center w-11 h-11 md:w-auto md:h-auto md:p-1.5 rounded-full"><Plus className="w-4 h-4 md:w-3.5 md:h-3.5" /></button>
     </div>
   );
 }
@@ -82,8 +85,9 @@ export default function RestockPlanner({ onClose }) {
 
   return (
     <div className="td-overlay fixed inset-0 z-[75] flex items-end sm:items-center justify-center bg-black/60 sm:p-6" role="dialog" aria-modal="true" aria-label="Restock planner">
-      <div className={`w-full sm:max-w-lg h-[94vh] sm:h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl overflow-hidden ${t.cardBg}`}>
-        <div className={`flex items-start gap-3 px-5 pt-5 pb-4 border-b ${t.divider}`}>
+      <div className={`td-tool w-full sm:max-w-lg max-h-[94vh] sm:h-[88vh] flex flex-col rounded-t-[28px] sm:rounded-3xl overflow-hidden ${t.cardBg}`}>
+        <Grabber />
+        <div className={`flex items-start gap-3 px-5 pt-2 sm:pt-5 pb-4 border-b ${t.divider}`}>
           <span className="w-10 h-10 shrink-0 rounded-xl bg-violet-500/15 text-violet-500 flex items-center justify-center"><PackageSearch className="w-5 h-5" /></span>
           <div className="flex-1 min-w-0">
             <h2 className={`text-lg font-bold ${t.textPrimary}`}>Restock planner</h2>
@@ -93,7 +97,7 @@ export default function RestockPlanner({ onClose }) {
                 : "Nothing needs buying right now."}
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className={t.textMuted}><X className="w-5 h-5" /></button>
+          <ToolClose onClose={onClose} />
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">

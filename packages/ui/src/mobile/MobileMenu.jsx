@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { X, Search, ChevronRight, Check, LogOut, Power } from "lucide-react";
 import { ACCENT, ACCENT_SHADOW, useMobileTokens } from "./kit";
 import { TAP } from "../lib/icons";
+import ShopMark from "../components/ShopMark";
 import { useThemeTokens } from "../lib/ThemeContext";
 
 /**
@@ -24,7 +25,6 @@ import { useThemeTokens } from "../lib/ThemeContext";
 export default function MobileMenu({
   shopName,
   userName,
-  initial,
   planTitle,
   planLine,
   planTone = "accent",
@@ -68,13 +68,8 @@ export default function MobileMenu({
         </div>
 
         <div className="shrink-0 flex items-center gap-3 px-5 pt-1 pb-3">
-          <span
-            className={`grid place-items-center w-12 h-12 shrink-0 rounded-full text-[17px] font-bold ${
-              m.dark ? "bg-white text-neutral-900" : "bg-neutral-900 text-white"
-            }`}
-          >
-            {initial}
-          </span>
+          {/* The shop's own logo, the same image as its receipts. */}
+          <ShopMark size={48} />
           <span className="min-w-0 flex-1">
             <span className={`block text-[19px] font-bold leading-tight truncate ${m.title}`}>{shopName}</span>
             {userName && <span className={`block text-[13px] truncate ${m.muted}`}>Signed in as {userName}</span>}

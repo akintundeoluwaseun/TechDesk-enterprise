@@ -22,6 +22,7 @@ import { useHelp } from "../lib/HelpContext";
 import MobileMenu from "../mobile/MobileMenu";
 import MobileNotices from "../mobile/MobileNotices";
 import IconButton from "./IconButton";
+import ShopMark from "./ShopMark";
 import { searchEverything } from "../lib/searchAll";
 import { notificationFeed, notifStyle, timeAgo, isUnread, unreadCount } from "../lib/notifications";
 import { IS_ANDROID_APP, IS_DESKTOP_APP } from "../lib/platform";
@@ -79,7 +80,6 @@ export default function MobileAppBar({ onOpenActivation }) {
   const items = MENU_ITEMS.filter((i) => canAccess(user, i.to)).map((i) =>
     i.to === "/repairs" ? { ...i, label: settings.labels?.navRepairs || "Repairs" } : i
   );
-  const initial = (user?.name || "?").charAt(0).toUpperCase();
 
   // Recomputed when the panel opens or is cleared, which is the only time a
   // phone is looking at it.
@@ -178,13 +178,9 @@ export default function MobileAppBar({ onOpenActivation }) {
           }}
           className={`relative shrink-0 w-11 h-11 -mr-1.5 grid place-items-center`}
         >
-          <span
-            className={`w-9 h-9 rounded-full grid place-items-center text-[13px] font-bold ${
-              dark ? "bg-white text-black" : "bg-neutral-900 text-white"
-            }`}
-          >
-            {initial}
-          </span>
+          {/* The shop's own logo, the one on its receipts -- see
+              components/ShopMark.jsx. A letter only until there is one. */}
+          <ShopMark size={36} />
           {unseenUpdate && (
             <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-sky-500 ring-2 ring-neutral-950" aria-hidden="true" />
           )}
@@ -216,7 +212,6 @@ export default function MobileAppBar({ onOpenActivation }) {
         <MobileMenu
           shopName={settings.shopName}
           userName={user?.name}
-          initial={initial}
           planTitle={tier === "free" ? "You are on the free TechDesk" : tierLabel(tier)}
           planLine={
             tier === "free"

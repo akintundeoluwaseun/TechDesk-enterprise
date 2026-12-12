@@ -368,3 +368,47 @@ export function SheetAction({ icon: Icon, children, onClick, href, danger = fals
     </Tag>
   );
 }
+
+/**
+ * The bar you pull a sheet down by.
+ *
+ * Every panel the phone raises from the bottom -- the menu, the notices,
+ * the subscribe flow, and now the tools -- wears the same 40x4 bar. It is
+ * the one piece of chrome that tells a thumb "this came up, and it goes
+ * back down", and having it on some sheets and not others is what makes
+ * an app feel assembled rather than designed. Renders nothing on a
+ * desktop, where the same panel is a dialog in the middle of a screen.
+ */
+export function Grabber() {
+  const m = useMobileTokens();
+  return (
+    <div className="md:hidden shrink-0 pt-2.5 pb-1 grid place-items-center" aria-hidden="true">
+      <span data-chrome className={`block w-10 h-1 rounded-full ${m.dark ? "bg-white/20" : "bg-neutral-300"}`} />
+    </div>
+  );
+}
+
+/**
+ * The X on a tool, at a size a thumb can find.
+ *
+ * On a phone it is a 44px disc sunk into the surface, the same one the
+ * sheets in this kit already use, so closing a tool feels like closing
+ * anything else. On a desktop it stays the quiet 20px glyph it has
+ * always been -- a pointer does not need a target, and a grey disc in
+ * the corner of a dialog would be the loudest thing on it.
+ */
+export function ToolClose({ onClose, label = "Close", className = "" }) {
+  const m = useMobileTokens();
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label={label}
+      className={`shrink-0 grid place-items-center rounded-full w-11 h-11 -mt-1 -mr-1 md:w-auto md:h-auto md:m-0 md:p-0 ${m.sunk} ${m.body} md:bg-transparent md:dark:bg-transparent ${className}`}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  );
+}

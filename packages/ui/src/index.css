@@ -234,3 +234,39 @@ select {
     box-shadow: none;
   }
 }
+
+/* The tools -- the morning brief, the restock planner, the money chaser,
+ * what's new, the guide and the assistant -- are panels, not pages, and
+ * they were drawn for a mouse: a 20px X in the corner, 26px plus and
+ * minus buttons either side of a quantity, a 16px section heading that
+ * is secretly the control that opens the section. A mouse pointer is one
+ * pixel wide and a fingertip is about forty.
+ *
+ * .td-tool raises the floor inside a tool to 44px in both directions, so
+ * every one of those becomes something you can actually hit, without
+ * each tool having to carry the same inline style on every button. The
+ * icon-only ones need the width as much as the height, which is the one
+ * thing .td-touch (made for the Settings forms, where everything is
+ * already full width) does not do.
+ *
+ * min-height and min-width only ever grow a box, so anything already at
+ * 44 is untouched, and an inline link inside a sentence is unaffected. */
+@media (max-width: 767px) {
+  .td-tool button,
+  .td-tool summary,
+  .td-tool a[href] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .td-tool input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .td-tool select,
+  .td-tool textarea {
+    min-height: 44px;
+  }
+  /* A tool's own grabber and anything it marks as chrome is exempt: the
+   * bar you pull a sheet down by is a 4px line on purpose. */
+  .td-tool [data-chrome] {
+    min-height: 0;
+    min-width: 0;
+  }
+}
