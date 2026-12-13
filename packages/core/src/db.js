@@ -68,8 +68,26 @@ function write(key, value) {
   emitChanged(key);
 }
 
+// A record's id travels: it is the key the server stores the row under, and
+// it goes out in exports, backups and screenshots sent to support. It used
+// to be a millisecond clock and six characters of Math.random, which is a
+// few billion guesses inside a known working day and no real randomness at
+// all. The server now refuses to let one shop write over another shop's row
+// whatever id arrives, so a guessed id buys nothing -- but an id worth
+// guessing should not exist in the first place, and two shops should never
+// collide by accident either.
 function uid(prefix = "id") {
-  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return `${prefix}_${c.randomUUID()}`;
+  if (c?.getRandomValues) {
+    const b = c.getRandomValues(new Uint8Array(16));
+    let s = "";
+    for (const n of b) s += n.toString(16).padStart(2, "0");
+    return `${prefix}_${s}`;
+  }
+  // Nothing here has no crypto -- browsers, Electron and Capacitor all do.
+  // This is the last resort rather than a path anything is expected to take.
+  return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 12)}`;
 }
 
 function parseNumericSuffix(str) {

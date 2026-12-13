@@ -27,6 +27,35 @@ describe("invoice/ticket numbering", () => {
   });
 });
 
+describe("record ids", () => {
+  beforeEach(() => storage.clear());
+
+  // The id is the key the server files the row under, and it leaves the shop
+  // in exports and backups. It used to be a millisecond clock plus six
+  // characters of Math.random, so an id was guessable from the day it was
+  // made. The server refuses a cross-shop write whatever id arrives, but an
+  // id worth guessing should not exist either.
+  it("does not carry the moment the record was made", () => {
+    const now = String(Date.now()).slice(0, 10);
+    const sale = db.createSale({ items: [], total: 0 });
+    expect(sale.id.startsWith("sale_")).toBe(true);
+    expect(sale.id).not.toContain(now);
+  });
+
+  it("gives every record its own id, however fast they are made", () => {
+    const ids = new Set();
+    for (let i = 0; i < 400; i += 1) ids.add(db.createSale({ items: [], total: 0 }).id);
+    expect(ids.size).toBe(400);
+  });
+
+  it("leaves enough of the id random to be worth nothing to a guesser", () => {
+    const sale = db.createSale({ items: [], total: 0 });
+    // Everything after "sale_" is random: a UUID is 32 hex digits and four
+    // dashes, and the getRandomValues path is 32 hex digits.
+    expect(sale.id.slice("sale_".length).replace(/-/g, "")).toHaveLength(32);
+  });
+});
+
 describe("restoreBackup", () => {
   beforeEach(() => storage.clear());
 
