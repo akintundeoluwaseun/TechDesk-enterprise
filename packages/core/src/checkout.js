@@ -98,6 +98,29 @@ export const checkout = {
     }
   },
 
+  /**
+   * A plan code (TD26-...) typed into Upgrade: the server checks it, starts
+   * or extends the term, and retires the code.
+   *
+   * Only the first plan code a PIN is ever sold on a column is in the app's
+   * own table; every one after it is minted when the owner sells it, so the
+   * server is the only thing that can recognise a renewal.
+   */
+  async redeemPlanCode(code, pin) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/redeem_plan_code`, {
+        method: "POST",
+        headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_code: String(code), p_pin: String(pin) }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || typeof data !== "object") return { ok: false, error: "server", message: "Couldn't check that code just now. Try again in a moment." };
+      return data;
+    } catch {
+      return { ok: false, error: "offline", message: "Connect to the internet to use this code. It only needs to be online once." };
+    }
+  },
+
   /** proofs: codes this device holds that only the server can check (one-time and Upgrade codes). */
   async licenceStatus(pin, proofs = []) {
     try {

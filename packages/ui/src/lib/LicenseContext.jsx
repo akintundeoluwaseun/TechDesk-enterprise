@@ -790,12 +790,17 @@ export function LicenseProvider({ children }) {
   /**
    * A shop typed a plan code.
    *
-   * Checked against this device's own table, with no server in it: the four
-   * hashes on this PIN's row are tried, and the one that matches says both
-   * what they bought and for how long. Then the clock starts, here, and
-   * counts down on the device (planTerm.js).
+   * The server is asked first, because the code sold at a renewal is minted
+   * when it is sold and is in no table this app shipped with. If nobody
+   * answers, this device's own table decides: the four hashes on this PIN's
+   * row are tried, and the one that matches says both what they bought and
+   * for how long. Then the clock starts, here, and counts down on the
+   * device (planTerm.js) -- which is how a shop with no internet at all can
+   * still buy its first month.
    *
-   * ONE CODE IS ONE TERM. A code already in the history does not start
+   * ONE CODE IS ONE TERM, and the next term needs a different code: each one
+   * is retired as it is used and the owner is given a fresh one to sell.
+   * A code already in the history does not start
    * another one, whether its term is still running or ran out in March --
    * otherwise a single code is a subscription nobody is paying for, and the
    * shop that worked that out would never buy a second one. "Already on"
@@ -812,6 +817,28 @@ export function LicenseProvider({ children }) {
     const forPin = await pinAt(licenseIndex);
     if (!forPin) return { ok: false, applied: false, tier: null, period: null };
 
+    // THE SERVER FIRST. A plan code is retired the moment it is used and the
+    // PIN is given a different one for next time, so the code sold at a
+    // renewal was minted long after this copy of the app was built. Only the
+    // four in the table below ship inside it, and they are the first sale on
+    // each column -- the one a brand new shop may have to make with no
+    // internet at all.
+    const sent = await checkout.redeemPlanCode(input, forPin);
+    if (sent?.ok) {
+      const out = await grantFromServer(sent, body, forPin);
+      return {
+        ...out,
+        period: sent.period || null,
+        spent: !!sent.spent,
+        expiresAt: sent.expiresAt || null,
+        message: out.message || sent.message || null,
+      };
+    }
+    if (sent?.error === "too_many") {
+      return { ok: false, applied: false, tier: null, period: null, message: sent.message };
+    }
+    const heard = sent?.error !== "offline" && sent?.error !== "server";
+
     const rows = await planHashesAt(licenseIndex);
     if (!rows.length) {
       return { ok: false, applied: false, tier: null, period: null, message: "This device has no plan codes against it. Send the owner your PIN." };
@@ -822,7 +849,11 @@ export function LicenseProvider({ children }) {
       const digest = await sha256Prefix(planPreimage(forPin, candidate, period, body));
       if (digest === hash) { matched = { tier: candidate, period }; break; }
     }
-    if (!matched) return { ok: false, applied: false, tier: null, period: null };
+    if (!matched) {
+      // Neither the server nor this device's table knows it. Say what went
+      // wrong when it was the internet rather than the code.
+      return { ok: false, applied: false, tier: null, period: null, message: heard ? null : sent?.message || null };
+    }
 
     const held = termsRef.current.find((t) => t.code === body);
     if (held) {

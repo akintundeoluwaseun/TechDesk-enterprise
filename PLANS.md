@@ -12,7 +12,8 @@ Everything else shows an upgrade panel, every tab stays visible with a
 padlock, and Settings is never locked.
 
 A plan is bought with a code. Each device shows a six-digit **PIN**, and every
-PIN has **four** plan codes against it:
+PIN can be sold **four** kinds of plan code — and a fresh one of each as soon
+as the last is used:
 
 | what they pay for | price |
 | --- | --- |
@@ -24,29 +25,41 @@ PIN has **four** plan codes against it:
 A shop reads you their PIN on WhatsApp (0807 691 1614), pays, and you read
 back the code for the tier **and the period** they bought. They type it in and
 the locks come off while they are standing there. Thirty days for a month,
-three hundred and sixty-five for a year, counted on their own device.
+three hundred and sixty-five for a year.
 
-There is no server in any of this. It works in a shop with no data on a phone
-with no credit, which is most of them.
+**A code works once.** The moment it is used it is retired and that PIN moves
+to a different one, which is waiting in the console for the next time they
+pay. This is what stops a shop renewing itself for ever with the code it kept,
+and it is what gives you something to sell them when the month runs out.
+
+The **first** code a PIN is ever sold on a column is in the app's own table,
+so it works in a shop with no data on a phone with no credit, which is most of
+them. Every code after it is minted when you sell it, so it cannot be in a
+table built months earlier: a renewal is checked with the server, once, and
+the app says so plainly if it cannot reach us.
 
 ## Selling a plan
 
 1. They hit something locked, or press Activate. The screen shows their PIN,
    the four prices and the WhatsApp button.
 2. They send you the PIN.
-3. Find that PIN in `secrets/plan-codes.csv` and take the code from the
-   `business_monthly`, `business_yearly`, `enterprise_monthly` or
-   `enterprise_yearly` column.
+3. Look the PIN up in the console (Shops → Look up a PIN → Plan codes) and
+   take the code for the tier and period they paid for. That list is always
+   the live one: a used code is replaced there the moment it is used.
+   `secrets/plan-codes.csv` still holds the very first code for each column,
+   which is the one that works without internet — use the console for
+   everything after that.
 4. Send it. `TD26-XXXX-XXXX-XXXX-XXXX`. Dashes, spaces and case do not matter,
    and the letters I, L and O are read back as 1, 1 and 0, so a misread down a
    phone line is usually forgiven.
 
 ## Rules the app follows
 
-- **One code is one term.** A code already used starts nothing — not even
-  after its month has run out. Otherwise one code is a subscription nobody is
-  paying for. The screen says "already been used up" and tells them to ask for
-  a new one.
+- **One code is one term, and the next term needs a different code.** A code
+  already used starts nothing — not even after its month has run out — and
+  the PIN moves to a fresh code the moment the old one is spent. Otherwise one
+  code is a subscription nobody is paying for. The screen says "already been
+  used up" and tells them to ask for a new one; the console already has it.
 - **A code only works on its own PIN.** It is worthless on any other device.
 - **A monthly code cannot buy a year.** The period is part of what gets
   hashed, so the two are not interchangeable even by accident.
@@ -122,6 +135,13 @@ app and the term is a record on the customer's own machine, so somebody
 determined can change it. What stops the easy version is that a term must be
 backed by a real code that hashes against this PIN's row for that tier and
 that period — typing one into localStorage by hand does nothing.
+
+Rotation closes the one that used to be easy. A shop that cleared the app's
+data could type the code it was sold a second time, because the list of spent
+codes lived only on that machine. Every code after the first is now minted and
+spent in the database, so clearing the app's data changes nothing: the server
+has seen it. The first code on a column is still only remembered on the
+device, which is the price of it working with no internet at all.
 
 What is actually enforced is the server side: head office sync and branch
 connect check `businesses.plan`. HQ, multi-branch and LAN are the features

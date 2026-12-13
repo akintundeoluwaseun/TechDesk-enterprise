@@ -51,11 +51,17 @@ vi.mock("@techdesk/core", async (importOriginal) => ({
     available: () => false,
     licenceStatus: async () => ({ ok: false }),
     redeemPinCode: async () => ({ ok: false, error: "offline" }),
+    redeemPlanCode: async (...args) => net.plan(...args),
     redeemOneTimeCode: async () => ({ ok: false, error: "offline" }),
   },
 }));
 
 const table = vi.hoisted(() => ({ rows: new Map(), live: true, size: 20000 }));
+
+// What the server says when it is asked about a plan code. Offline by
+// default, because most of this file is about the device's own table.
+const OFFLINE = { ok: false, error: "offline", message: "Connect to the internet to use this code." };
+const net = vi.hoisted(() => ({ plan: null }));
 
 vi.mock("./planTable", () => ({
   get PLANS_LIVE() { return table.live; },
@@ -96,6 +102,7 @@ let PIN = null;
 beforeEach(async () => {
   shell.value = "electron";
   table.live = true;
+  net.plan = async () => OFFLINE;
   ctx = null;
   const real = await loadTable();
   PIN = real.entries[0][0];
@@ -115,6 +122,40 @@ beforeEach(async () => {
 afterEach(() => {
   localStorage.clear();
   vi.useRealTimers();
+});
+
+describe("a renewal code, which only the server knows", () => {
+  // Each plan code is retired as it is used and the PIN is given a fresh
+  // one, so the code sold at a renewal was minted long after this build and
+  // is in no table it ships with.
+  const RENEWAL = "TD26-9999-8888-7777-6666";
+
+  it("works although the device's own table has never heard of it", async () => {
+    net.plan = async () => ({ ok: true, kind: "plan", tier: "enterprise", period: "monthly", days: 30, expiresAt: "2027-03-01T00:00:00Z" });
+    await mount();
+    const res = await act(() => ctx.redeemPlan(RENEWAL));
+    expect(res.ok).toBe(true);
+    expect(res.applied).toBe(true);
+    expect(res.tier).toBe("enterprise");
+    expect(res.period).toBe("monthly");
+  });
+
+  it("says so when it has already been used, and changes nothing", async () => {
+    net.plan = async () => ({ ok: true, already: true, spent: true, kind: "plan", tier: null, period: "monthly", message: "That code has been used already. Ask TechDesk for a new one -- every code works once." });
+    await mount();
+    const res = await act(() => ctx.redeemPlan(RENEWAL));
+    expect(res.applied).toBe(false);
+    expect(res.spent).toBe(true);
+    expect(res.message).toMatch(/used already/i);
+    expect(ctx.tier).toBe("free");
+  });
+
+  it("with no internet, says that rather than calling it a wrong code", async () => {
+    await mount();
+    const res = await act(() => ctx.redeemPlan(RENEWAL));
+    expect(res.ok).toBe(false);
+    expect(res.message).toMatch(/internet/i);
+  });
 });
 
 describe("typing a plan code", () => {
