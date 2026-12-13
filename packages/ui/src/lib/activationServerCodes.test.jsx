@@ -25,30 +25,41 @@ vi.mock("./activationTable", () => ({
   ] : []),
 }));
 
-const server = { licence: { ok: true, found: false }, calls: [] };
+// A stand-in for the server as it is since migration 0048: a code is spent
+// the moment it is redeemed, it never works twice, and a spent code is what
+// proves to licence_status that the device holding it owns the licence.
+const server = { licence: { ok: true, found: false }, calls: [], spent: new Set() };
+const bare = (c) => String(c).replace(/-/g, "").toUpperCase();
 vi.mock("@techdesk/core", async (orig) => {
   const real = await orig();
   return {
     ...real,
     checkout: {
       ...real.checkout,
-      licenceStatus: vi.fn(async (pin, proofs) => { server.calls.push(["status", pin, proofs]); return server.licence; }),
+      licenceStatus: vi.fn(async (pin, proofs) => {
+        server.calls.push(["status", pin, proofs]);
+        if (!server.licence?.found) return server.licence;
+        return { ...server.licence, proven: (proofs || []).some((x) => server.spent.has(bare(x))) };
+      }),
       redeemPinCode: vi.fn(async (code, pin) => {
         server.calls.push(["pin", code, pin]);
-        const c = code.replace(/-/g, "");
-        if (c === BUSINESS.replace(/-/g, "")) { server.licence = { ok: true, found: true, tier: "business", expiresAt: "2027-10-05T00:00:00Z", trial: false, proven: false }; return { ok: true, kind: "business", tier: "business", expiresAt: server.licence.expiresAt }; }
-        if (c === UPGRADE.replace(/-/g, "")) { server.licence = { ok: true, found: true, tier: "enterprise", expiresAt: "2027-10-05T00:00:00Z", trial: false, proven: true }; return { ok: true, kind: "upgrade", tier: "enterprise", expiresAt: server.licence.expiresAt }; }
+        const c = bare(code);
+        if (server.spent.has(c)) return { ok: true, already: true, spent: true, tier: server.licence?.tier || null, expiresAt: server.licence?.expiresAt || null, message: "That code has been used already." };
+        if (c === bare(BUSINESS)) { server.spent.add(c); server.licence = { ok: true, found: true, tier: "business", expiresAt: "2027-10-05T00:00:00Z", trial: false }; return { ok: true, kind: "business", tier: "business", expiresAt: server.licence.expiresAt }; }
+        if (c === bare(UPGRADE)) { server.spent.add(c); server.licence = { ok: true, found: true, tier: "enterprise", expiresAt: "2027-10-05T00:00:00Z", trial: false }; return { ok: true, kind: "upgrade", tier: "enterprise", expiresAt: server.licence.expiresAt }; }
         return { ok: false, error: "not_found" };
       }),
       redeemOneTimeCode: vi.fn(async (code, pin) => {
         server.calls.push(["one-time", code, pin]);
-        server.licence = { ok: true, found: true, tier: "business", expiresAt: "2027-10-05T00:00:00Z", trial: false, proven: true };
+        server.spent.add(bare(code));
+        server.licence = { ok: true, found: true, tier: "business", expiresAt: "2027-10-05T00:00:00Z", trial: false };
         return { ok: true, kind: "business", tier: "business", expiresAt: server.licence.expiresAt };
       }),
     },
   };
 });
 
+const { checkout } = await import("@techdesk/core");
 const { LicenseProvider, useLicense } = await import("./LicenseContext");
 
 async function opened() {
@@ -62,10 +73,17 @@ async function type(result, code) {
   return res;
 }
 
+// The stubs a test replaces (to play at being offline, say) are put back
+// afterwards, so the order the tests run in cannot change what they mean.
+const asMocked = { pin: checkout.redeemPinCode.getMockImplementation(), status: checkout.licenceStatus.getMockImplementation() };
+
 beforeEach(() => {
   localStorage.clear();
   server.licence = { ok: true, found: false };
   server.calls = [];
+  server.spent = new Set();
+  checkout.redeemPinCode.mockImplementation(asMocked.pin);
+  checkout.licenceStatus.mockImplementation(asMocked.status);
 });
 
 describe("codes by PIN", () => {
@@ -107,6 +125,52 @@ describe("codes by PIN", () => {
     const res = await type(result, "ZZZZ-ZZZZ-ZZZZ");
     expect(res.ok).toBe(false);
     expect(result.current.tier).toBe("free");
+  });
+});
+
+describe("codes that rotate", () => {
+  // A PIN's code is retired as it is used and a fresh one minted, so the
+  // code sold at a renewal was made long after this build and is in no
+  // table it ships with. Only the server can vouch for it.
+  it("a renewal code the device has never heard of still works", async () => {
+    localStorage.setItem("techdesk_license_index", "0");
+    const RENEWAL = "9R9R-9R9R-9R9R";
+    checkout.redeemPinCode.mockImplementationOnce(async (code, pin) => {
+      server.calls.push(["pin", code, pin]);
+      server.spent.add(bare(code));
+      server.licence = { ok: true, found: true, tier: "enterprise", expiresAt: "2028-01-01T00:00:00Z", trial: false };
+      return { ok: true, kind: "enterprise", tier: "enterprise", expiresAt: server.licence.expiresAt };
+    });
+    const { result } = await opened();
+    const res = await type(result, RENEWAL);
+    expect(res).toMatchObject({ ok: true, applied: true, tier: "enterprise" });
+    await waitFor(() => expect(result.current.tier).toBe("enterprise"));
+  });
+
+  it("the one they already spent buys nothing and says so", async () => {
+    localStorage.setItem("techdesk_license_index", "0");
+    const { result } = await opened();
+    await type(result, BUSINESS);
+    await waitFor(() => expect(result.current.tier).toBe("business"));
+    const before = result.current.licence?.expiresAt;
+
+    const again = await type(result, BUSINESS);
+    expect(again.applied).toBe(false);
+    expect(again.message).toMatch(/used already/i);
+    expect(result.current.tier).toBe("business");
+    expect(result.current.licence?.expiresAt).toBe(before);
+  });
+
+  it("with no internet, the first code still works from the device's own table", async () => {
+    localStorage.setItem("techdesk_license_index", "0");
+    checkout.redeemPinCode.mockImplementation(async () => ({ ok: false, error: "offline", message: "Connect to the internet to use this code." }));
+    checkout.licenceStatus.mockImplementation(async () => ({ ok: false, error: "offline" }));
+    const { result } = await opened();
+    const res = await type(result, BUSINESS);
+    expect(res).toMatchObject({ ok: true, applied: true, tier: "business" });
+    await waitFor(() => expect(result.current.tier).toBe("business"));
+    // Not marked as the server's: it is the fortnight of grace that counts it.
+    expect(result.current.unlocks.find((u) => u.tier === "business").server).toBeUndefined();
   });
 });
 

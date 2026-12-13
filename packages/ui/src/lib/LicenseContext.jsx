@@ -891,6 +891,10 @@ export function LicenseProvider({ children }) {
    * whole upgrade path -- the same device, the same PIN, a second code -- and
    * it is why this loops.
    *
+   * A PIN no longer keeps the same codes for life: each one is retired as it
+   * is used and the owner is given a fresh one to sell next time. The table
+   * in this app holds only the first, so the server is asked before it.
+   *
    * Two rules decide what happens on a match:
    *
    *   Upgrades only. A code for a tier they already hold, or one below it,
@@ -926,6 +930,23 @@ export function LicenseProvider({ children }) {
       return fromServer(await checkout.redeemOneTimeCode(clean, pin, businessCode));
     }
 
+    // THE SERVER IS ASKED FIRST, and this is the one place it matters which
+    // way round. A PIN's code is retired the moment it switches something on
+    // and a fresh one is minted in its place, so the code sold at a renewal
+    // was made months after this copy of the app was built and cannot
+    // possibly be in the table it shipped with. Only the server knows it.
+    //
+    // The device's own table is still the answer when there is no internet
+    // -- the whole point of it -- and for the first code a PIN is ever sold,
+    // which does ship inside it. So: ask, and fall through if nobody
+    // answered.
+    const first = await checkout.redeemPinCode(clean, pin, businessCode);
+    if (first?.ok) return fromServer(first);
+    if (first?.error === "needs_business" || first?.error === "too_many") {
+      return { ok: false, applied: false, tier: null, message: first.message };
+    }
+    const heard = first?.error !== "offline" && first?.error !== "server";
+
     let matched = null;
     for (const { tier: candidate, hash } of await hashesAt(licenseIndex)) {
       const digest = await sha256Prefix(hashPreimage(pin, candidate, clean));
@@ -933,14 +954,10 @@ export function LicenseProvider({ children }) {
         matched = candidate;
       }
     }
-    // Not this PIN's Business or Enterprise code: it may be its Upgrade code.
     if (matched === null) {
-      const res = await checkout.redeemPinCode(clean, pin, businessCode);
-      if (res?.ok && res.kind === "upgrade") return fromServer(res);
-      if (res?.error === "offline" || res?.error === "server" || res?.error === "needs_business" || res?.error === "too_many") {
-        return { ok: false, applied: false, tier: null, message: res.message };
-      }
-      return { ok: false, applied: false, tier: null };
+      // The server has heard of this PIN and says no, or we never reached
+      // it; either way the device's table does not know this code either.
+      return { ok: false, applied: false, tier: null, message: heard ? null : first?.message || null };
     }
 
     if (!isUpgrade(tierRef.current, matched)) {
@@ -951,12 +968,12 @@ export function LicenseProvider({ children }) {
     }
 
     // On straight away, from the device's own table -- no internet needed.
-    // Then the server is told, which starts the year (offline, refreshLicence
-    // tries again later; the app allows 14 days).
+    // The server was already asked above and could not answer, so this is
+    // the offline path: refreshLicence tries again later and the app allows
+    // 14 days for it to be confirmed.
     await applyTier(matched, withUnlock(unlocksRef.current, matched, clean));
-    const claim = await checkout.redeemPinCode(clean, pin).catch(() => null);
     await refreshLicence(pin);
-    return { ok: true, applied: true, tier: matched, expiresAt: claim?.ok ? claim.expiresAt || null : null };
+    return { ok: true, applied: true, tier: matched, expiresAt: null };
   }
 
   // Whatever is in the unlock history -- from localStorage on this tick, or
