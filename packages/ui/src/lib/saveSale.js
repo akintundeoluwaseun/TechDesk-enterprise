@@ -40,14 +40,19 @@ export function saleItemsPayload(cart) {
  * Write the sale. `sale` is the one being edited, or null for a new one.
  * Returns the saved record.
  */
-export function saveSale({ sale = null, cart, customer: cust = {}, discount = 0, amountPaid = 0, payment = "Cash", signature = null, actor }) {
+export function saveSale({ sale = null, cart, customer: cust = {}, discount = 0, amountPaid = 0, payment = "Cash", signature = null, actor, onMatch = "use" }) {
   if (!cart || cart.length === 0) return null;
   const { subtotal, total } = saleTotals(cart, discount);
+  // `onMatch` is the shop's answer when that number is already on somebody
+  // else -- see SamePhoneModal. "use" keeps the saved customer, which is what
+  // happened before the question was asked, so a caller that does not pass
+  // anything cannot rename a customer by accident.
   const customer = db.findOrCreateCustomer({
     name: cust.name || "Walk-in",
     phone: cust.phone,
     email: cust.email,
     address: cust.address,
+    onMatch,
   });
 
   const payload = {

@@ -11,6 +11,7 @@ import { useCloseOnBack } from "../lib/useCloseOnBack";
 import MoneyInput from "./MoneyInput";
 
 import SignatureField from "./SignatureField";
+import SamePhoneModal from "./SamePhoneModal";
 
 const PAYMENT_METHODS = ["Cash", "Bank Transfer", "POS", "Transfer + Cash"];
 
@@ -216,6 +217,8 @@ export default function NewSaleModal({ sale, onClose, onCompleted }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cart, custName, custPhone, custEmail, custAddress, payment, discount, amountPaid]);
 
+  const [clash, setClash] = useState(null);
+
   function selectCustomer(c) {
     setCustName(c.name);
     setCustPhone(c.phone);
@@ -225,6 +228,16 @@ export default function NewSaleModal({ sale, onClose, onCompleted }) {
   }
 
   function completeSale() {
+    // Editing an existing sale keeps the customer it already has: the
+    // question is only about filing a NEW sale under the wrong person.
+    if (!isEdit) {
+      const found = db.customerNameClash({ name: custName, phone: custPhone });
+      if (found) { setClash(found); return; }
+    }
+    finishSale("use");
+  }
+
+  function finishSale(onMatch) {
     const record = saveSale({
       sale: isEdit ? sale : null,
       cart,
@@ -234,6 +247,7 @@ export default function NewSaleModal({ sale, onClose, onCompleted }) {
       payment,
       signature,
       actor: user?.name,
+      onMatch,
     });
     if (record) onCompleted?.(record);
   }
@@ -601,6 +615,14 @@ export default function NewSaleModal({ sale, onClose, onCompleted }) {
           </div>
         </div>
       </div>
+
+      {clash ? (
+        <SamePhoneModal
+          clash={clash}
+          onPick={(how) => { setClash(null); finishSale(how); }}
+          onClose={() => setClash(null)}
+        />
+      ) : null}
     </div>
   );
 }

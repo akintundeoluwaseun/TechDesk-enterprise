@@ -9,6 +9,7 @@ import { useCloseOnBack } from "../lib/useCloseOnBack";
 import { markBusy } from "../lib/busy";
 import MoneyInput from "./MoneyInput";
 import SignatureField from "./SignatureField";
+import SamePhoneModal from "./SamePhoneModal";
 
 const STATUSES = ["received", "in progress", "awaiting parts", "completed", "delivered"];
 
@@ -86,15 +87,27 @@ export default function NewRepairModal({ onClose, onCompleted }) {
     );
   }
 
+  const [clash, setClash] = useState(null);
+
   const partsTotal = parts.reduce((sum, x) => sum + x.price * x.qty, 0);
 
   function handleSave() {
     if (!name || !device || !problem) return;
-    const customer = db.findOrCreateCustomer({ name, phone });
+    // That number may already be on somebody else. Ask before filing the job
+    // under either of them.
+    const found = db.customerNameClash({ name, phone });
+    if (found) { setClash(found); return; }
+    saveWith("use");
+  }
+
+  function saveWith(onMatch) {
+    const customer = db.findOrCreateCustomer({ name, phone, onMatch });
+    // The ticket says whoever the customer record says, so a ticket can never
+    // show one name while pointing at another customer.
     const repair = db.createRepair({
       customerId: customer?.id || null,
-      customerName: name,
-      customerPhone: phone,
+      customerName: customer?.name || name,
+      customerPhone: customer?.phone || phone,
       device,
       imei,
       serial,
@@ -328,6 +341,14 @@ export default function NewRepairModal({ onClose, onCompleted }) {
           Save
         </button>
       </div>
+
+      {clash ? (
+        <SamePhoneModal
+          clash={clash}
+          onPick={(how) => { setClash(null); saveWith(how); }}
+          onClose={() => setClash(null)}
+        />
+      ) : null}
     </div>
   );
 }

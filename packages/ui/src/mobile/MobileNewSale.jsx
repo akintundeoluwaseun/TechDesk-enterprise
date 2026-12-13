@@ -12,6 +12,7 @@ import { money } from "../lib/currency";
 import { serialSlots } from "@techdesk/core";
 import { saveSale, saleTotals } from "../lib/saveSale";
 import SignatureField from "../components/SignatureField";
+import SamePhoneModal from "../components/SamePhoneModal";
 
 const PAYMENT_METHODS = ["Cash", "Bank Transfer", "POS", "Transfer + Cash"];
 
@@ -49,6 +50,7 @@ export default function MobileNewSale({ sale = null, onClose, onCompleted }) {
   useEffect(() => markBusy(), []);
 
   const [pane, setPane] = useState("cart"); // cart | pick | who
+  const [clash, setClash] = useState(null);
   useCloseOnBack(true, () => (pane === "cart" ? onClose?.() : setPane("cart")));
 
   const inventory = useMemo(() => db.getInventory(), []);
@@ -176,6 +178,16 @@ export default function MobileNewSale({ sale = null, onClose, onCompleted }) {
   }
 
   function finish() {
+    // Editing keeps the customer the sale already has; only a new sale can
+    // land on the wrong person.
+    if (!isEdit) {
+      const found = db.customerNameClash({ name: custName, phone: custPhone });
+      if (found) { setClash(found); return; }
+    }
+    finishWith("use");
+  }
+
+  function finishWith(onMatch) {
     const record = saveSale({
       sale: isEdit ? sale : null,
       cart,
@@ -185,6 +197,7 @@ export default function MobileNewSale({ sale = null, onClose, onCompleted }) {
       payment,
       signature,
       actor: user?.name,
+      onMatch,
     });
     if (record) onCompleted?.(record);
   }
@@ -412,6 +425,14 @@ export default function MobileNewSale({ sale = null, onClose, onCompleted }) {
           </div>
         </>
       )}
+
+      {clash ? (
+        <SamePhoneModal
+          clash={clash}
+          onPick={(how) => { setClash(null); finishWith(how); }}
+          onClose={() => setClash(null)}
+        />
+      ) : null}
     </div>
   );
 }

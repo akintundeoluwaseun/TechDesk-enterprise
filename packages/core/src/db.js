@@ -90,6 +90,22 @@ function uid(prefix = "id") {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 12)}`;
 }
 
+// One person, one number, however they wrote it down.
+//
+// Customers were matched on the phone string exactly as typed, so
+// "0803 123 4567", "08031234567" and "+234 803 123 4567" were three different
+// people, and the same person collected a new record every time a different
+// hand took their number.
+//
+// Nigerian numbers are ten digits behind either a leading 0 or +234, so the
+// last ten digits are the person. Short numbers are compared whole, because
+// nothing can be assumed about them.
+function phoneKey(raw) {
+  const d = String(raw || "").replace(/\D/g, "");
+  if (!d) return "";
+  return d.length > 10 ? d.slice(-10) : d;
+}
+
 function parseNumericSuffix(str) {
   const m = /(\d+)$/.exec(str || "");
   return m ? Number(m[1]) : 0;
@@ -217,11 +233,68 @@ export const db = {
   // ---- Customers ----
   getCustomers: () => read(KEYS.customers),
   saveCustomers: (items) => write(KEYS.customers, items),
-  findOrCreateCustomer: ({ name, phone, email, address }) => {
+  phoneKey,
+  samePhone: (a, b) => {
+    const ka = phoneKey(a);
+    return !!ka && ka === phoneKey(b);
+  },
+  findCustomerByPhone: (phone) => {
+    const key = phoneKey(phone);
+    if (!key) return null;
+    return read(KEYS.customers).find((c) => phoneKey(c.phone) === key) || null;
+  },
+
+  /**
+   * Is the shop about to file this under somebody else?
+   *
+   * Ask BEFORE saving. Returns null when there is nothing to say -- no match,
+   * no name typed, or the typed name is the saved one wearing different
+   * capitals. Otherwise it returns the saved customer and the typed name, and
+   * the screen asks which one the shop meant. Nothing is written either way.
+   */
+  customerNameClash: ({ name, phone }) => {
+    const typed = String(name || "").trim();
+    if (!typed || typed.toLowerCase() === "walk-in") return null;
+    const key = phoneKey(phone);
+    if (!key) return null;
+    const existing = read(KEYS.customers).find((c) => phoneKey(c.phone) === key);
+    if (!existing) return null;
+    const saved = String(existing.name || "").trim();
+    if (!saved || saved.toLowerCase() === typed.toLowerCase()) return null;
+    return { existing, savedName: saved, typedName: typed };
+  },
+
+  /**
+   * `onMatch` says what to do when the phone is already on a customer:
+   *   "use"    keep the saved customer as it stands (the default, and what
+   *            every caller did before there was a choice)
+   *   "rename" keep the same customer, but correct it to what was typed
+   *   "new"    leave the saved one alone and start a separate customer
+   *
+   * The default stays "use" so a caller that has not asked cannot rename
+   * somebody by accident -- a mistyped digit must never rewrite the person
+   * who really owns that number.
+   */
+  findOrCreateCustomer: ({ name, phone, email, address, onMatch = "use" }) => {
     const customers = read(KEYS.customers);
-    if (phone) {
-      const existing = customers.find((c) => c.phone === phone);
-      if (existing) return existing;
+    const key = phoneKey(phone);
+    if (key && onMatch !== "new") {
+      const at = customers.findIndex((c) => phoneKey(c.phone) === key);
+      if (at !== -1) {
+        const existing = customers[at];
+        if (onMatch !== "rename") return existing;
+        const typed = String(name || "").trim();
+        const updated = stamp({
+          ...existing,
+          name: typed || existing.name,
+          phone: phone || existing.phone,
+          email: email || existing.email || "",
+          address: address || existing.address || "",
+        });
+        customers[at] = updated;
+        write(KEYS.customers, customers);
+        return updated;
+      }
     }
     if (!name && !phone) return null;
     const customer = stamp({

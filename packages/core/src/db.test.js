@@ -56,6 +56,90 @@ describe("record ids", () => {
   });
 });
 
+describe("matching a customer by phone", () => {
+  beforeEach(() => storage.clear());
+
+  const saved = (name, phone) => {
+    storage.setItem(db.KEYS.customers, JSON.stringify([
+      { id: "c1", name, phone, email: "", address: "" },
+    ]));
+  };
+
+  it("treats the same number written differently as one person", () => {
+    saved("Ade", "0803 123 4567");
+    for (const typed of ["08031234567", "+234 803 123 4567", "0803-123-4567"]) {
+      const got = db.findOrCreateCustomer({ name: "Ade", phone: typed });
+      expect(got.id).toBe("c1");
+    }
+    expect(db.getCustomers()).toHaveLength(1);
+  });
+
+  it("does not mistake a different number for a match", () => {
+    saved("Ade", "08031234567");
+    const got = db.findOrCreateCustomer({ name: "Musa", phone: "08037654321" });
+    expect(got.id).not.toBe("c1");
+    expect(db.getCustomers()).toHaveLength(2);
+  });
+
+  // The bug the shop saw: a sale filed under somebody else because the
+  // number was already saved.
+  it("says when a number is already under another name", () => {
+    saved("Ade", "08031234567");
+    const clash = db.customerNameClash({ name: "Musa Ibrahim", phone: "0803 123 4567" });
+    expect(clash.savedName).toBe("Ade");
+    expect(clash.typedName).toBe("Musa Ibrahim");
+    expect(clash.existing.id).toBe("c1");
+  });
+
+  it("has nothing to say when the name is the same bar capitals", () => {
+    saved("Ade Okafor", "08031234567");
+    expect(db.customerNameClash({ name: "ade okafor", phone: "08031234567" })).toBe(null);
+    expect(db.customerNameClash({ name: "  Ade Okafor ", phone: "08031234567" })).toBe(null);
+  });
+
+  it("has nothing to say about a walk-in or a new number", () => {
+    saved("Ade", "08031234567");
+    expect(db.customerNameClash({ name: "Walk-in", phone: "08031234567" })).toBe(null);
+    expect(db.customerNameClash({ name: "Musa", phone: "08099999999" })).toBe(null);
+    expect(db.customerNameClash({ name: "Musa", phone: "" })).toBe(null);
+  });
+
+  it("leaves the saved customer alone unless asked to rename", () => {
+    saved("Ade", "08031234567");
+    const got = db.findOrCreateCustomer({ name: "Musa", phone: "08031234567" });
+    expect(got.id).toBe("c1");
+    expect(got.name).toBe("Ade");
+    expect(db.getCustomers()[0].name).toBe("Ade");
+  });
+
+  it("corrects the saved customer when the shop chooses rename", () => {
+    saved("Ade", "08031234567");
+    const got = db.findOrCreateCustomer({ name: "Musa", phone: "08031234567", onMatch: "rename" });
+    expect(got.id).toBe("c1");
+    expect(got.name).toBe("Musa");
+    expect(db.getCustomers()).toHaveLength(1);
+    expect(db.getCustomers()[0].name).toBe("Musa");
+  });
+
+  it("starts a separate customer when the shop chooses new", () => {
+    saved("Ade", "08031234567");
+    const got = db.findOrCreateCustomer({ name: "Musa", phone: "08031234567", onMatch: "new" });
+    expect(got.id).not.toBe("c1");
+    expect(got.name).toBe("Musa");
+    expect(db.getCustomers()).toHaveLength(2);
+    expect(db.getCustomers()[0].name).toBe("Ade");
+  });
+
+  it("does not blank details the saved customer already had", () => {
+    storage.setItem(db.KEYS.customers, JSON.stringify([
+      { id: "c1", name: "Ade", phone: "08031234567", email: "ade@example.com", address: "12 Allen" },
+    ]));
+    const got = db.findOrCreateCustomer({ name: "Musa", phone: "08031234567", onMatch: "rename" });
+    expect(got.email).toBe("ade@example.com");
+    expect(got.address).toBe("12 Allen");
+  });
+});
+
 describe("restoreBackup", () => {
   beforeEach(() => storage.clear());
 
