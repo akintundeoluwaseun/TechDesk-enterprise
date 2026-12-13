@@ -4,7 +4,7 @@ import { api } from "./api";
 import { session } from "./session";
 import { notifyNewActivity, notifyNewSales, notifyReminders, requestPermission } from "./notify";
 import BottomNav, { SideNav, ThemeButton } from "./components/BottomNav";
-import { Backdrop } from "./components/ui";
+import { ACCENT } from "./kit";
 import Tour, { tourDone } from "./components/Tour";
 import Assistant from "./components/Assistant";
 import DailyBrief, { briefDue } from "./components/DailyBrief";
@@ -114,8 +114,8 @@ export default function App() {
   if (token === undefined) {
     return (
       <div className="min-h-screen grid place-items-center">
-        <div className="w-14 h-14 rounded-2xl grid place-items-center bg-ink animate-pulse">
-          <Monitor className="text-ground" size={26} />
+        <div className="w-14 h-14 rounded-[20px] grid place-items-center animate-pulse" style={{ background: ACCENT }}>
+          <Monitor className="text-white" size={26} />
         </div>
       </div>
     );
@@ -124,7 +124,6 @@ export default function App() {
   if (token === null) {
     return (
       <div className="relative min-h-screen">
-        <Backdrop />
         <div className="relative z-10">
           <LoginScreen
             onSignedIn={async (t) => {
@@ -158,13 +157,13 @@ export default function App() {
   }
 
   const screen = branch ? (
-    <BranchScreen token={token} branch={branch} onBack={() => setBranch(null)} />
+    <BranchScreen token={token} branch={branch} insights={insights} onBack={() => setBranch(null)} />
   ) : tab === "home" ? (
-    <HomeScreen data={data} updatedAt={updatedAt} onOpenBranch={openBranch} onSeeAll={() => go("devices")} />
+    <HomeScreen data={data} insights={insights} updatedAt={updatedAt} onOpenBranch={openBranch} onSeeAll={() => go("devices")} />
   ) : tab === "devices" ? (
-    <DevicesScreen data={data} onOpenBranch={openBranch} />
+    <DevicesScreen data={data} insights={insights} onOpenBranch={openBranch} />
   ) : tab === "reports" ? (
-    <ReportsScreen data={data} />
+    <ReportsScreen data={data} insights={insights} />
   ) : (
     <SettingsScreen data={data} onSignOut={signOut} onTour={() => { go("home"); setTimeout(() => setTouring(true), 300); }} />
   );
@@ -174,7 +173,6 @@ export default function App() {
     // sidebar and the full width, laid out as a dashboard rather than a
     // phone screen stretched sideways.
     <div className="relative min-h-screen">
-      <Backdrop />
       <SideNav
         tab={tab}
         onChange={go}
@@ -187,19 +185,21 @@ export default function App() {
 
       <div className="relative z-10 lg:pl-64">
         <div className="mx-auto w-full max-w-md lg:max-w-6xl lg:px-6">
-          <header className="flex items-center gap-3 px-4 pt-5 pb-4 lg:hidden">
-            <div className="w-10 h-10 rounded-xl grid place-items-center bg-ink">
-              <Monitor className="text-ground" size={20} />
+          <header className="flex items-center gap-3 px-4 pt-4 pb-3 lg:hidden">
+            <div className="w-9 h-9 rounded-[12px] grid place-items-center shrink-0" style={{ background: ACCENT }}>
+              <Monitor className="text-white" size={18} />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-bold leading-tight">TechDesk</div>
-              <div className="text-xs text-ink-faint truncate">{data?.business?.name || "HQ Monitoring"}</div>
+              <div className="text-[15px] font-semibold tracking-[-0.01em] leading-tight truncate">
+                {data?.business?.name || "Your business"}
+              </div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-faint mt-0.5">Monitor</div>
             </div>
-            <ThemeButton className="w-10 h-10 rounded-full bg-card border border-line grid place-items-center text-ink-soft" />
+            <ThemeButton className="w-11 h-11 rounded-full bg-card border border-line grid place-items-center text-ink-soft" />
             <button
               onClick={() => load(token)}
               aria-label="Refresh"
-              className="w-10 h-10 rounded-full bg-card border border-line grid place-items-center text-ink-soft"
+              className="w-11 h-11 rounded-full bg-card border border-line grid place-items-center text-ink-soft"
             >
               <RefreshCw size={17} className={refreshing ? "animate-spin" : ""} />
             </button>
@@ -207,7 +207,7 @@ export default function App() {
           <div className="hidden lg:block h-8" />
 
           {error && (
-            <p className="mx-4 mb-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-300 text-xs">
+            <p className="mx-4 lg:mx-0 mb-3 px-3.5 py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-300 text-[13px]">
               {error} Showing the last update.
             </p>
           )}

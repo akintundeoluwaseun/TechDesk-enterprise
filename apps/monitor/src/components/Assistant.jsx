@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { X, Send, Mic, Square, Loader2 } from "lucide-react";
 import Bot from "./Bot";
+import { accent } from "../kit";
 import AnswerCard from "./AnswerCard";
 import { answer, fromAi, parseQuestion } from "../insights";
 import { canListen, listen } from "../speech";
@@ -78,8 +79,8 @@ export default function Assistant({ insights, onNeedInsights, offline }) {
       <button
         onClick={() => setOpen(true)}
         aria-label="Ask TechDesk"
-        className="fixed z-30 right-4 lg:right-8 lg:bottom-8 w-14 h-14 rounded-full grid place-items-center shadow-raised bg-gradient-to-br from-indigo-600 to-sky-500"
-        style={{ bottom: "calc(96px + env(safe-area-inset-bottom))" }}
+        className="fixed z-30 right-4 lg:right-8 lg:bottom-8 w-14 h-14 rounded-full grid place-items-center shadow-raised"
+        style={{ ...accent, bottom: "calc(96px + env(safe-area-inset-bottom))" }}
       >
         <Bot size={38} />
       </button>
@@ -92,7 +93,7 @@ export default function Assistant({ insights, onNeedInsights, offline }) {
             onClick={(e) => e.stopPropagation()}
             className="w-full lg:max-w-lg max-h-[88vh] flex flex-col rounded-t-3xl lg:rounded-3xl bg-card border border-line shadow-raised overflow-hidden"
           >
-            <div className="flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-indigo-600 to-sky-500 text-white">
+            <div className="flex items-center gap-3 px-4 py-3 text-white" style={accent}>
               <span className="w-10 h-10 rounded-full bg-white/15 grid place-items-center"><Bot size={30} listening={listening} /></span>
               <div className="flex-1 min-w-0">
                 <div className="font-bold leading-tight">Ask TechDesk</div>
@@ -106,7 +107,7 @@ export default function Assistant({ insights, onNeedInsights, offline }) {
                 <div className="text-sm text-ink-soft">Ask about sales, profit, branches, money owed, repairs or stock. Type, talk, or tap one:</div>
               )}
               {chat.map((m, i) => m.me ? (
-                <div key={i} className="flex justify-end"><div className="max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2 text-sm text-white bg-gradient-to-br from-indigo-600 to-sky-500">{m.me}</div></div>
+                <div key={i} className="flex justify-end"><div className="max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2 text-sm text-white" style={accent}>{m.me}</div></div>
               ) : (
                 <AnswerCard key={i} a={m.a} />
               ))}
@@ -140,9 +141,9 @@ export default function Assistant({ insights, onNeedInsights, offline }) {
                 />
               )}
               {!listening && input.trim() ? (
-                <button type="submit" aria-label="Ask" disabled={!insights} className="w-11 h-11 shrink-0 rounded-full grid place-items-center text-white bg-gradient-to-br from-indigo-600 to-sky-500 disabled:opacity-50"><Send size={18} /></button>
+                <button type="submit" aria-label="Ask" disabled={!insights} style={accent} className="w-11 h-11 shrink-0 rounded-full grid place-items-center text-white disabled:opacity-50"><Send size={18} /></button>
               ) : canListen() ? (
-                <button type="button" onClick={mic} aria-label={listening ? "Stop" : "Talk"} disabled={!insights} className={`w-11 h-11 shrink-0 rounded-full grid place-items-center text-white disabled:opacity-50 ${listening ? "bg-red-500 animate-pulse" : "bg-gradient-to-br from-indigo-600 to-sky-500"}`}>
+                <button type="button" onClick={mic} aria-label={listening ? "Stop" : "Talk"} disabled={!insights} style={listening ? undefined : accent} className={`w-11 h-11 shrink-0 rounded-full grid place-items-center text-white disabled:opacity-50 ${listening ? "bg-red-500 animate-pulse" : ""}`}>
                   {listening ? <Square size={16} /> : <Mic size={18} />}
                 </button>
               ) : null}

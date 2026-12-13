@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { X } from "lucide-react";
 import Bot from "./Bot";
+import { accent } from "../kit";
 import AnswerCard from "./AnswerCard";
 import { brief } from "../insights";
 import { money } from "../currency";
@@ -33,7 +34,7 @@ export default function DailyBrief({ insights, owner, offline, onClose }) {
     <div className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-black/55 p-0 lg:p-6" onClick={close}>
       <div role="dialog" aria-label="Today's summary" onClick={(e) => e.stopPropagation()}
         className="w-full lg:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl lg:rounded-3xl bg-card border border-line shadow-raised">
-        <div className="relative px-5 pt-5 pb-4 bg-gradient-to-br from-indigo-600 to-sky-500 text-white">
+        <div className="relative px-5 pt-5 pb-4 text-white" style={accent}>
           <button onClick={close} aria-label="Close" className="absolute right-3 top-3 w-9 h-9 grid place-items-center rounded-full bg-white/15"><X size={18} /></button>
           <div className="flex items-center gap-3">
             <span className="w-11 h-11 rounded-full bg-white/15 grid place-items-center"><Bot size={32} /></span>

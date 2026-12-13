@@ -129,6 +129,46 @@ function change(now, before) {
   return pct === 0 ? "the same as" : pct > 0 ? `up ${pct}% on` : `down ${-pct}% on`;
 }
 
+/**
+ * The totals for a period, for one branch or every branch.
+ *
+ * The screens need these as much as the assistant does: the home screen
+ * used to show a count of sales and no money at all, because the money was
+ * only ever worked out in here. Exported so a screen and an answer can
+ * never disagree about what a day took.
+ */
+export function sum(ins, period = "today", branchId = null) {
+  // A screen asks for these on its first render, before the figures have
+  // arrived. Without this guard a period that counts backwards from "today"
+  // works that out from undefined and throws on an invalid date, which took
+  // the whole app down to a white screen.
+  if (!ins?.today) return { revenue: 0, profit: 0, sales: 0, repairs: 0, salesRevenue: 0, repairRevenue: 0 };
+  return totals(ins, range(period, ins.today), branchId);
+}
+
+/** How this period compares with the one before it, in words, or null. */
+export function trend(ins, period = "today", branchId = null, key = "revenue") {
+  if (!ins?.today) return null;
+  const now = totals(ins, range(period, ins.today), branchId)[key];
+  const before = totals(ins, previous(period, ins.today), branchId)[key];
+  return change(now, before);
+}
+
+/**
+ * Revenue for each of the last `n` days, oldest first, for the sparkline.
+ * Days with no sales are a real zero, not a gap: a flat Sunday is
+ * information.
+ */
+export function series(ins, n = 14, branchId = null, key = "revenue") {
+  if (!ins?.today) return [];
+  const out = [];
+  for (let i = n - 1; i >= 0; i -= 1) {
+    const day = addDays(ins.today, -i);
+    out.push(totals(ins, [day, day], branchId)[key]);
+  }
+  return out;
+}
+
 const branchName = (ins, id) => (ins?.branches || []).find((b) => b.id === id)?.name || "A branch";
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -237,6 +277,11 @@ export function answer(q, ins, money, extra = {}) {
 
 /** The daily summary: yesterday, today so far, what needs a look. */
 export function brief(ins, money, extra = {}, branch = null) {
+  // Same reason as sum(): a payload without a day to count back from used to
+  // throw on an invalid date, and this one renders over the whole screen.
+  if (!ins?.today) {
+    return { title: "No figures yet", sub: "Monitor couldn't load the branches' figures. Pull to refresh, then ask again.", rows: [] };
+  }
   const today = ins.today;
   const id = branch?.id || null;
   const y = totals(ins, range("yesterday", today), id);

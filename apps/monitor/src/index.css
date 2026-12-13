@@ -2,32 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
-/* The TechDesk app's own neutrals, as r g b so Tailwind can add opacity. */
+/* The shop app's phone neutrals, as r g b so Tailwind can add opacity.
+   Light mode on a phone is read outdoors, at arm's length: Monitor used to
+   put a neutral-100 card on a neutral-200 ground, which out there is almost
+   no contrast at all. A white card on a soft grey ground is the same pairing
+   the shop app's phone screens settled on. */
 :root {
   color-scheme: light;
-  --ground: 229 229 229;    /* neutral-200 */
-  --card: 245 245 245;      /* neutral-100 */
+  --ground: 245 245 245;    /* neutral-100 */
+  --card: 255 255 255;      /* white       */
   --sunk: 250 250 250;      /* neutral-50  */
-  --side: 245 245 245;      /* neutral-100 */
-  --line: 212 212 212;      /* neutral-300 */
+  --side: 255 255 255;      /* white       */
+  --line: 229 229 229;      /* neutral-200 */
   --ink: 23 23 23;          /* neutral-900 */
   --ink-soft: 64 64 64;     /* neutral-700 */
   --ink-faint: 115 115 115; /* neutral-500 */
-  --glow-a: rgba(99, 102, 241, 0.10);
-  --glow-b: rgba(14, 165, 233, 0.09);
 }
 :root.dark {
   color-scheme: dark;
-  --ground: 23 23 23;       /* neutral-900 */
-  --card: 38 38 38;         /* neutral-800 */
-  --sunk: 23 23 23;         /* neutral-900 */
-  --side: 10 10 10;         /* neutral-950 */
-  --line: 64 64 64;         /* neutral-700 */
+  --ground: 10 10 10;       /* neutral-950 */
+  --card: 23 23 23;         /* neutral-900 */
+  --sunk: 38 38 38;         /* neutral-800 */
+  --side: 23 23 23;         /* neutral-900 */
+  --line: 38 38 38;         /* neutral-800 */
   --ink: 255 255 255;
   --ink-soft: 212 212 212;  /* neutral-300 */
   --ink-faint: 163 163 163; /* neutral-400 */
-  --glow-a: rgba(99, 102, 241, 0.16);
-  --glow-b: rgba(14, 165, 233, 0.12);
 }
 
 body {
@@ -51,9 +51,7 @@ html, body { overscroll-behavior-y: none; }
 @keyframes m-rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-pop { from { opacity: 0; transform: scale(0.94); } }
-@keyframes m-drift { to { transform: translate(60px, 40px) scale(1.12); } }
 @keyframes m-pulse { 0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); } 100% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); } }
-@keyframes m-shine { to { background-position: 300% 0; } }
 @keyframes m-spin { to { transform: rotate(360deg); } }
 
 .m-rise { animation: m-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
@@ -66,21 +64,9 @@ html, body { overscroll-behavior-y: none; }
 .m-stagger > :nth-child(5) { animation-delay: 0.2s; }
 .m-stagger > :nth-child(6) { animation-delay: 0.25s; }
 .m-live { animation: m-pulse 1.8s ease-out infinite; }
-.m-shine {
-  background: linear-gradient(90deg, #7dd3fc, #a5b4fc, #6ee7b7, #7dd3fc);
-  background-size: 300% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: m-shine 8s linear infinite;
-}
 .m-lift { transition: transform 0.2s ease, background-color 0.2s ease; }
 .m-lift:hover { transform: translateY(-2px); }
 button:active { transform: scale(0.97); }
-
-.m-glow {
-  position: fixed; z-index: 0; pointer-events: none; border-radius: 50%;
-  filter: blur(10px);
-  animation: m-drift 18s ease-in-out infinite alternate;
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

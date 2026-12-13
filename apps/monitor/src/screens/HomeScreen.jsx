@@ -1,21 +1,22 @@
 import React, { useEffect, useState } from "react";
 import {
-  Monitor, Wrench, FileText, Bell, ChevronRight, CheckCircle2,
-  AlertTriangle, Info, Package, Wallet, PackageCheck, Phone, ShoppingBag,
+  Wrench, CheckCircle2, AlertTriangle, Info, Package, Wallet, PackageCheck,
+  Phone, ChevronRight, Unplug, Building2, ShoppingBag,
 } from "lucide-react";
-import { Card, Empty, IconBubble, SectionHeader, StatTile, StatusDot } from "../components/ui";
+import { Chip, Empty, Figure, Meter, Row, SectionLabel, Spark, Surface, TAP } from "../kit";
+import { series, sum, trend } from "../insights";
 import { ago, firstName, greeting, time } from "../format";
 import { money } from "../currency";
 
 const ACTIVITY_LOOK = {
-  sale: { tone: "green", Icon: CheckCircle2 },
-  repair: { tone: "blue", Icon: Wrench },
-  inventory: { tone: "amber", Icon: Package },
-  customer: { tone: "violet", Icon: Info },
-  alert: { tone: "red", Icon: AlertTriangle },
+  sale: { tone: "good", Icon: CheckCircle2 },
+  repair: { tone: "info", Icon: Wrench },
+  inventory: { tone: "warn", Icon: Package },
+  customer: { tone: "plain", Icon: Info },
+  alert: { tone: "bad", Icon: AlertTriangle },
 };
 
-/** "Updated 12s ago", ticking, so the owner can see it is live. */
+/** "Live · just now", ticking, so the owner can see the figures are fresh. */
 function Live({ at }) {
   const [, tick] = useState(0);
   useEffect(() => {
@@ -24,10 +25,9 @@ function Live({ at }) {
   }, []);
   const secs = at ? Math.max(0, Math.round((Date.now() - at) / 1000)) : null;
   return (
-    <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-xs text-neutral-300">
-      <span className="w-2 h-2 rounded-full bg-emerald-400 m-live" />
-      Live{secs !== null && ` · updated ${secs < 10 ? "just now" : secs < 60 ? `${secs}s ago` : ago(at)}`}
-    </span>
+    <Chip tone="good" dot live>
+      {secs === null ? "Live" : secs < 20 ? "Live · just now" : `Live · ${secs < 60 ? `${secs}s` : ago(at)}`}
+    </Chip>
   );
 }
 
@@ -36,199 +36,318 @@ function itemLine(s) {
   return `${Number(s.firstQty) > 1 ? `${s.firstQty} × ` : ""}${s.firstItem}${s.itemCount > 1 ? ` +${s.itemCount - 1}` : ""}`;
 }
 
-export default function HomeScreen({ data, updatedAt, onOpenBranch, onSeeAll }) {
-  const stats = data?.stats || {};
+/**
+ * The sentence at the top.
+ *
+ * The old banner printed a count of sales and the room's mood. An owner
+ * opening this app wants one line that says how the business is doing, so
+ * this is that line: yesterday's takings, where they came from, and whether
+ * that is better or worse than the day before.
+ */
+function theRead(insights, branchCount) {
+  if (!insights?.ok) return "Monitor is fetching the branches' figures.";
+  const y = sum(insights, "yesterday");
+  const t = trend(insights, "yesterday");
+  if (branchCount === 0) {
+    return "No branches are reporting to you yet. Connect one and its takings show up here.";
+  }
+  const where = branchCount === 1 ? "at your branch" : `across ${branchCount} branches`;
+  if (y.revenue <= 0) {
+    return `Nothing was recorded yesterday ${where}. Today's takings will show up here as they happen.`;
+  }
+  return `Yesterday you took ${money(y.revenue)} ${where}${t ? `, ${t} the day before` : ""}.`;
+}
+
+/**
+ * What needs the owner, in one ranked list.
+ *
+ * This replaces a tile that read "Need your attention: 6" -- low stock,
+ * offline machines and unpaid customers added together, which is not a
+ * number anybody can act on -- and the two separate lists under it. Each
+ * row is a sentence about one thing, in the order it matters: a machine
+ * that stopped reporting first, because while it is quiet every other
+ * figure on this screen is wrong; then money, oldest debt first; then
+ * repairs nobody has come for; then the shelf.
+ */
+function whatNeedsYou(data, insights) {
+  const out = [];
+
+  for (const b of data?.branches || []) {
+    for (const d of b.devices || []) {
+      if (d.online) continue;
+      out.push({
+        key: `d:${d.id}`,
+        tone: "bad",
+        Icon: Unplug,
+        title: `${b.name} has stopped reporting in`,
+        sub: `${d.role === "manager" ? "Manager's computer" : "Shop floor"} · last seen ${ago(d.lastSeenAt)}`,
+      });
+    }
+  }
+
+  const byAge = (a, z) => new Date(a.since) - new Date(z.since);
+  for (const o of [...(data?.owed || [])].sort(byAge)) {
+    out.push({
+      key: `o:${o.id}`,
+      tone: "warn",
+      Icon: Wallet,
+      title: `${o.customer || "A customer"} owes ${money(Number(o.amount) || 0)}`,
+      sub: [`unpaid ${ago(o.since)}`, o.branch].filter(Boolean).join(" · "),
+      phone: o.phone,
+      who: o.customer,
+    });
+  }
+
+  for (const u of [...(data?.uncollected || [])].sort(byAge)) {
+    out.push({
+      key: `u:${u.id}`,
+      tone: "info",
+      Icon: PackageCheck,
+      title: `${u.customer || "A customer"} hasn't collected their ${u.device || "device"}`,
+      sub: [`ready ${ago(u.since)}`, u.branch].filter(Boolean).join(" · "),
+      phone: u.phone,
+      who: u.customer,
+    });
+  }
+
+  // The shelf is one row, not one per product: an owner acts on "six things
+  // are running low", and the list of six belongs on the branch's own till.
+  const low = insights?.lowStock || [];
+  if (low.length) {
+    const out_of = low.filter((s) => Number(s.stock) <= 0).length;
+    out.push({
+      key: "low",
+      tone: "warn",
+      Icon: Package,
+      title: `${low.length} product${low.length === 1 ? "" : "s"} running low`,
+      sub: `${out_of ? `${out_of} already out · ` : ""}${low.slice(0, 3).map((s) => s.name).join(", ")}${low.length > 3 ? "…" : ""}`,
+    });
+  }
+
+  return out;
+}
+
+export default function HomeScreen({ data, insights, updatedAt, onOpenBranch, onSeeAll }) {
   const branches = data?.branches || [];
-  const activity = data?.activity || [];
   const owner = firstName(data?.business?.ownerName);
-  const owed = data?.owed || [];
-  const uncollected = data?.uncollected || [];
   const sales = data?.recentSales || [];
-  // Who owes and who hasn't collected, oldest first -- the list an owner
-  // rings round from.
-  const chase = [
-    ...owed.map((o) => ({ ...o, key: `o:${o.id}`, kind: "owed" })),
-    ...uncollected.map((u) => ({ ...u, key: `u:${u.id}`, kind: "uncollected" })),
-  ].sort((a, b) => new Date(a.since) - new Date(b.since));
-  const owedTotal = owed.reduce((n, o) => n + (Number(o.amount) || 0), 0);
-  const takings = sales.reduce((n, s) => n + (Number(s.total) || 0), 0);
+  const needs = whatNeedsYou(data, insights);
 
-  // Flattened, because an owner thinks in shops-and-machines, not in a tree.
-  const devices = branches.flatMap((b) =>
-    (b.devices || []).map((d) => ({ ...d, branchName: b.name, branchId: b.id })),
-  );
+  const today = sum(insights, "today");
+  const week = sum(insights, "week");
+  const days = series(insights, 14);
+  const live = insights?.ok;
 
-  const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const dayName = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+
+  // Takings per branch today, so the branch list is about money and not a
+  // count of sales. Falls back to the summary's own count where the figures
+  // haven't arrived yet.
+  const branchRows = branches.map((b) => ({
+    ...b,
+    taken: live ? sum(insights, "today", b.id).revenue : 0,
+    online: (b.devices || []).filter((d) => d.online).length,
+    machines: (b.devices || []).length,
+  }));
+  const bestToday = Math.max(1, ...branchRows.map((b) => b.taken));
+
+  // One feed, newest first. The old screen ran "Latest sales" and "Recent
+  // activity" side by side, which showed the same sale twice in different
+  // words.
+  const feed = [
+    ...sales.map((s) => ({
+      key: `s:${s.id}`,
+      at: s.at,
+      tone: "good",
+      Icon: ShoppingBag,
+      title: itemLine(s) || "A sale",
+      sub: [s.by, s.branch, s.customer && `to ${s.customer}`].filter(Boolean).join(" · "),
+      right: (
+        <span className="text-right block">
+          <span className="block text-[15px] font-semibold tabular-nums">{money(Number(s.total) || 0)}</span>
+          <span className="block text-[11px] text-ink-faint mt-0.5">{time(s.at)}</span>
+        </span>
+      ),
+    })),
+    ...(data?.activity || [])
+      .filter((a) => !(sales.length && a.type === "sale"))
+      .map((a) => {
+        const look = ACTIVITY_LOOK[a.type] || ACTIVITY_LOOK.customer;
+        return {
+          key: `a:${a.id}`,
+          at: a.at,
+          tone: look.tone,
+          Icon: look.Icon,
+          title: a.message || "Activity",
+          sub: a.branch,
+          right: <span className="text-[11px] text-ink-faint tabular-nums">{time(a.at)}</span>,
+        };
+      }),
+  ]
+    .sort((a, z) => new Date(z.at) - new Date(a.at))
+    .slice(0, 8);
 
   return (
-    <div className="px-4 lg:px-0">
-      {/* The banner: who, when, and the one sentence that matters today.
-          Dark in both themes, like the TechDesk app's own dashboard banner. */}
-      <section className="m-rise relative overflow-hidden rounded-2xl bg-neutral-950 text-white p-6 lg:p-8 mb-5">
-        <div aria-hidden="true" className="m-glow !absolute" style={{ width: 420, height: 420, left: -140, top: -220, background: "radial-gradient(circle, rgba(99,102,241,0.32), transparent 65%)" }} />
-        <div aria-hidden="true" className="m-glow !absolute" style={{ width: 380, height: 380, right: -120, bottom: -220, background: "radial-gradient(circle, rgba(14,165,233,0.22), transparent 65%)", animationDelay: "-8s" }} />
-        <div className="relative flex flex-col lg:flex-row lg:items-end gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="text-[11px] font-semibold tracking-[0.18em] uppercase text-neutral-400 mb-2">{today}</div>
-            <h1 className="text-[28px] lg:text-4xl font-bold leading-tight">
-              {greeting()}{owner ? `, ${owner}` : ""}
-            </h1>
-            <p className="text-neutral-400 mt-2 max-w-xl">
-              {stats.salesToday ?? 0} sale{(stats.salesToday ?? 0) === 1 ? "" : "s"} today across {branches.length} branch{branches.length === 1 ? "" : "es"}
-              {takings > 0 ? `, ${money(takings)} in the last day` : ""}
-              {owedTotal > 0 ? `, and ${money(owedTotal)} still owed.` : "."}
-            </p>
-          </div>
-          <Live at={updatedAt} />
+    <div>
+      {/* No dark banner and no orbiting glows: the greeting is the page's
+          own title, in the page's own type, like every other screen. */}
+      <div className="flex items-start justify-between gap-3 px-4 lg:px-0 mb-5">
+        <div className="min-w-0">
+          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-faint mb-1.5">{dayName}</div>
+          <h1 className="text-[30px] lg:text-[36px] leading-[1.08] font-bold tracking-[-0.03em] m-rise">
+            {greeting()}{owner ? `, ${owner}` : ""}
+          </h1>
         </div>
-      </section>
-
-      <div data-tour="stats" className="m-stagger grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <StatTile tone="green" icon={<Monitor size={19} />} value={stats.connectedDevices ?? 0} label="Devices online" />
-        <StatTile tone="blue" icon={<Wrench size={19} />} value={stats.openRepairs ?? 0} label="Open repairs" />
-        <StatTile tone="violet" icon={<FileText size={19} />} value={stats.salesToday ?? 0} label="Sales today" />
-        <StatTile
-          tone="red"
-          icon={<Bell size={19} />}
-          value={(stats.lowStock ?? 0) + (stats.devicesNeedingAttention ?? 0) + chase.length}
-          label="Need your attention"
-        />
+        <div className="shrink-0 pt-1"><Live at={updatedAt} /></div>
       </div>
 
-      <div className="lg:grid lg:grid-cols-[1.25fr_1fr] lg:gap-6 lg:items-start">
+      {/* The read: one sentence, then today against yesterday and the week,
+          then a fortnight of takings drawn to one scale. */}
+      <div className="px-4 lg:px-0 mb-2">
+        <Surface band data-tour="read" className="m-rise">
+          <div className="p-5">
+            <p className="text-[15px] lg:text-base leading-relaxed text-ink-soft">
+              {theRead(insights, branches.length)}
+            </p>
+
+            <div className="mt-5 flex items-end gap-6 flex-wrap">
+              <Figure
+                value={live ? money(today.revenue) : "—"}
+                label={`taken today · ${today.sales} sale${today.sales === 1 ? "" : "s"}${today.repairs ? `, ${today.repairs} repair${today.repairs === 1 ? "" : "s"}` : ""}`}
+              />
+              <div className="flex gap-6">
+                <Figure size="sm" value={live ? money(today.profit) : "—"} label="profit today" />
+                <Figure size="sm" value={live ? money(week.revenue) : "—"} label="this week" />
+              </div>
+            </div>
+          </div>
+
+          {days.length > 1 && (
+            <div className="px-1 pb-1">
+              <Spark days={days} />
+              <div className="flex items-center justify-between px-4 pb-3 -mt-1">
+                <span className="text-[11px] text-ink-faint">14 days ago</span>
+                <span className="text-[11px] text-ink-faint">today</span>
+              </div>
+            </div>
+          )}
+        </Surface>
+      </div>
+
+      <div className="lg:grid lg:grid-cols-[1.15fr_1fr] lg:gap-6 lg:items-start">
         <div>
-          {chase.length > 0 && (
-            <section data-tour="chase" className="mb-6 m-rise">
-              <SectionHeader icon={<AlertTriangle size={17} />} title="Needs a look" count={chase.length} />
-              <Card className="divide-y divide-line overflow-hidden">
-                {chase.slice(0, 6).map((c) => (
-                  <div key={c.key} className="flex items-center gap-3 p-4 hover:bg-ink/[0.03] transition-colors">
-                    <IconBubble tone={c.kind === "owed" ? "amber" : "violet"}>
-                      {c.kind === "owed" ? <Wallet size={17} /> : <PackageCheck size={17} />}
-                    </IconBubble>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium leading-snug">
-                        {c.kind === "owed" ? (
-                          <>{c.customer || "A customer"} owes <span className="text-amber-600 dark:text-amber-300">{money(Number(c.amount) || 0)}</span></>
-                        ) : (
-                          `${c.customer || "A customer"} hasn't collected their ${c.device || "device"}`
+          <SectionLabel count={needs.length}>Needs you</SectionLabel>
+          <div className="px-4 lg:px-0">
+            <Surface data-tour="chase">
+              {needs.length === 0 ? (
+                <Empty
+                  icon={CheckCircle2}
+                  title="Nothing needs you"
+                  hint="Every machine is reporting in, nobody owes you money, and every finished repair has been collected."
+                />
+              ) : (
+                needs.slice(0, 6).map((n, i) => (
+                  <Row
+                    key={n.key}
+                    icon={n.Icon}
+                    tone={n.tone}
+                    title={n.title}
+                    sub={n.sub}
+                    wrap
+                    last={i === Math.min(needs.length, 6) - 1}
+                    right={
+                      n.phone ? (
+                        <a
+                          href={`tel:${n.phone}`}
+                          aria-label={`Call ${n.who || "customer"}`}
+                          style={{ width: TAP, height: TAP }}
+                          className="grid place-items-center rounded-full bg-ink/[0.07] text-ink hover:bg-ink/[0.12] transition-colors"
+                        >
+                          <Phone size={17} />
+                        </a>
+                      ) : null
+                    }
+                  />
+                ))
+              )}
+            </Surface>
+            {needs.length > 6 && (
+              <p className="text-[13px] text-ink-faint mt-2 px-1">and {needs.length - 6} more</p>
+            )}
+          </div>
+
+          <SectionLabel action={branches.length ? <>All branches <ChevronRight size={15} /></> : null} onAction={onSeeAll}>
+            The branches
+          </SectionLabel>
+          <div className="px-4 lg:px-0">
+            <Surface data-tour="devices">
+              {branchRows.length === 0 ? (
+                <Empty
+                  icon={Building2}
+                  title="No branches connected yet"
+                  hint="On a shop's computer, open Settings → Connect to HQ and type your phone number. They'll ring you for the code."
+                />
+              ) : (
+                branchRows.map((b, i) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => onOpenBranch(b.id)}
+                    className={`w-full px-4 py-3.5 text-left hover:bg-ink/[0.03] transition-colors ${
+                      i === branchRows.length - 1 ? "" : "border-b border-line"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[15px] font-semibold tracking-[-0.01em] truncate">{b.name}</div>
+                        <div className="text-[13px] text-ink-faint mt-0.5 truncate">
+                          {b.machines === 0
+                            ? "nothing connected here"
+                            : `${b.online} of ${b.machines} reporting`}
+                          {" · "}
+                          {b.salesToday ?? 0} sale{(b.salesToday ?? 0) === 1 ? "" : "s"}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="text-[15px] font-semibold tabular-nums">{live ? money(b.taken) : "—"}</div>
+                        {b.machines > 0 && b.online === 0 && (
+                          <Chip tone="warn" className="mt-1">Quiet</Chip>
                         )}
                       </div>
-                      <div className="text-xs text-ink-faint mt-0.5 truncate">
-                        {[c.kind === "owed" ? `Unpaid · ${ago(c.since)}` : `Ready · ${ago(c.since)}`, c.branch, c.number].filter(Boolean).join(" · ")}
-                      </div>
                     </div>
-                    {c.phone && (
-                      <a
-                        href={`tel:${c.phone}`}
-                        aria-label={`Call ${c.customer || "customer"}`}
-                        className="w-10 h-10 rounded-full grid place-items-center shrink-0 bg-ink/[0.07] text-ink hover:bg-ink/[0.12] transition-colors"
-                      >
-                        <Phone size={16} />
-                      </a>
-                    )}
-                  </div>
-                ))}
-              </Card>
-              {chase.length > 6 && <p className="text-xs text-ink-faint mt-2 px-1">and {chase.length - 6} more</p>}
-            </section>
-          )}
-
-          <section data-tour="sales" className="mb-6 m-rise">
-            <SectionHeader icon={<ShoppingBag size={17} />} title="Latest sales" count={sales.length} />
-            {sales.length === 0 ? (
-              <Empty title="No sales in the last day" detail="Each sale your branches make shows up here, with who made it and what they sold." />
-            ) : (
-              <Card className="divide-y divide-line overflow-hidden">
-                {sales.slice(0, 6).map((s) => (
-                  <div key={s.id} className="flex items-center gap-3 p-4 hover:bg-ink/[0.03] transition-colors">
-                    <IconBubble tone="green"><CheckCircle2 size={17} /></IconBubble>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium truncate">
-                        {s.by || "Someone"}
-                        {s.branch && <span className="text-ink-faint font-normal"> · {s.branch}</span>}
-                      </div>
-                      <div className="text-xs text-ink-faint mt-0.5 truncate">
-                        {[itemLine(s), s.customer && `to ${s.customer}`, time(s.at)].filter(Boolean).join(" · ")}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-sm font-semibold tabular-nums">{money(Number(s.total) || 0)}</div>
-                      {s.paymentStatus && s.paymentStatus !== "Paid" && (
-                        <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-300 mt-0.5">{s.paymentStatus}</div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </Card>
-            )}
-          </section>
+                    {live && <div className="mt-2.5"><Meter value={b.taken} max={bestToday} /></div>}
+                  </button>
+                ))
+              )}
+            </Surface>
+          </div>
         </div>
 
         <div>
-          <section data-tour="devices" className="mb-6 m-rise">
-            <SectionHeader
-              icon={<Monitor size={17} />}
-              title="Your devices"
-              action={devices.length > 0 ? <>View all <ChevronRight size={15} /></> : null}
-              onAction={onSeeAll}
-            />
-            {devices.length === 0 ? (
-              <Empty
-                title="No branches connected yet"
-                detail="On a branch's computer, open Settings → Connect to HQ and type this number. They'll ring you for the code."
-              />
-            ) : (
-              <Card className="divide-y divide-line overflow-hidden">
-                {devices.slice(0, 5).map((d) => (
-                  <button
-                    key={d.id}
-                    onClick={() => onOpenBranch(d.branchId)}
-                    className="w-full flex items-center gap-3 p-4 text-left hover:bg-ink/[0.04] transition-colors"
-                  >
-                    <IconBubble tone={d.online ? "green" : "slate"}>
-                      <Monitor size={18} />
-                    </IconBubble>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate">{d.branchName}</div>
-                      {/* The role is what tells two machines in the same shop
-                          apart. Without it a branch with a till and a back-office
-                          PC shows the same line twice and reads like a bug. */}
-                      <div className="text-xs text-ink-faint mt-0.5 truncate">
-                        {d.role === "manager" ? "Manager's computer" : "Shop floor"}
-                        {!d.online && ` · ${ago(d.lastSeenAt)}`}
-                      </div>
-                    </div>
-                    <StatusDot online={d.online} />
-                    <ChevronRight className="text-ink-faint shrink-0" size={18} />
-                  </button>
-                ))}
-              </Card>
-            )}
-          </section>
-
-          <section className="m-rise">
-            <SectionHeader icon={<Bell size={17} />} title="Recent activity" />
-            {activity.length === 0 ? (
-              <Empty title="Nothing yet" detail="Sales and repairs from your branches will appear here as they happen." />
-            ) : (
-              <Card className="divide-y divide-line overflow-hidden">
-                {activity.slice(0, 6).map((a) => {
-                  const look = ACTIVITY_LOOK[a.type] || ACTIVITY_LOOK.customer;
-                  return (
-                    <div key={a.id} className="flex items-center gap-3 p-4">
-                      <IconBubble tone={look.tone}><look.Icon size={17} /></IconBubble>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium truncate">{a.message || "Activity"}</div>
-                        {a.branch && <div className="text-xs text-ink-faint mt-0.5">{a.branch}</div>}
-                      </div>
-                      <div className="text-xs text-ink-faint shrink-0 tabular-nums">{time(a.at)}</div>
-                    </div>
-                  );
-                })}
-              </Card>
-            )}
-          </section>
+          <SectionLabel>As it happened</SectionLabel>
+          <div className="px-4 lg:px-0">
+            <Surface data-tour="sales">
+              {feed.length === 0 ? (
+                <Empty
+                  icon={ShoppingBag}
+                  title="Nothing yet today"
+                  hint="Every sale and repair your branches record shows up here, newest first, as it happens."
+                />
+              ) : (
+                feed.map((f, i) => (
+                  <Row
+                    key={f.key}
+                    icon={f.Icon}
+                    tone={f.tone}
+                    title={f.title}
+                    sub={f.sub}
+                    right={f.right}
+                    last={i === feed.length - 1}
+                  />
+                ))
+              )}
+            </Surface>
+          </div>
         </div>
       </div>
     </div>

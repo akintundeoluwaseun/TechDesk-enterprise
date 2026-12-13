@@ -4,8 +4,8 @@ import React from "react";
 export default function AnswerCard({ a }) {
   if (!a) return null;
   return (
-    <div className="rounded-2xl border border-line bg-ground/60 p-4">
-      <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{a.title}</div>
+    <div className="rounded-[22px] border border-line bg-sunk p-4">
+      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-faint">{a.title}</div>
       {a.figure && <div className="text-2xl font-bold tabular-nums mt-1 break-words">{a.figure}</div>}
       {a.sub && <div className="text-sm text-ink-soft mt-0.5">{a.sub}</div>}
       {a.rows?.length > 0 && (

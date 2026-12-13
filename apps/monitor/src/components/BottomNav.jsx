@@ -1,6 +1,7 @@
 import React from "react";
 import { Home, Monitor, FileText, Settings, RefreshCw, LogOut, HelpCircle, Sun, Moon } from "lucide-react";
 import { useTheme } from "../theme";
+import { ACCENT, TAP } from "../kit";
 
 export const TABS = [
   { key: "home", label: "Home", Icon: Home },
@@ -28,12 +29,12 @@ export default function BottomNav({ tab, onChange }) {
             key={key}
             onClick={() => onChange(key)}
             aria-current={active ? "page" : undefined}
+            style={{ minHeight: TAP + 24 }}
             className="flex-1 py-2.5 flex flex-col items-center gap-1"
           >
             <span
-              className={`px-5 py-1.5 rounded-full transition-colors ${
-                active ? "bg-ink/[0.08] text-ink" : "text-ink-faint"
-              }`}
+              className={`px-5 py-1.5 rounded-full transition-colors ${active ? "text-white" : "text-ink-faint"}`}
+              style={active ? { background: ACCENT } : undefined}
             >
               <Icon size={20} />
             </span>
@@ -62,12 +63,12 @@ export function SideNav({ tab, onChange, business, onRefresh, refreshing, onTour
   return (
     <aside className="hidden lg:flex fixed z-20 inset-y-0 left-0 w-64 flex-col border-r border-line bg-side backdrop-blur-xl p-5">
       <div className="flex items-center gap-3 mb-8">
-        <div className="w-10 h-10 rounded-xl grid place-items-center bg-ink">
-          <Monitor className="text-ground" size={20} />
+        <div className="w-10 h-10 rounded-[13px] grid place-items-center shrink-0" style={{ background: ACCENT }}>
+          <Monitor className="text-white" size={20} />
         </div>
         <div className="min-w-0">
-          <div className="font-bold leading-tight">TechDesk</div>
-          <div className="text-xs text-ink-faint truncate">{business?.name || "HQ Monitoring"}</div>
+          <div className="font-semibold tracking-[-0.01em] leading-tight truncate">{business?.name || "Your business"}</div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-faint mt-0.5">Monitor</div>
         </div>
       </div>
 
@@ -80,11 +81,13 @@ export function SideNav({ tab, onChange, business, onRefresh, refreshing, onTour
               onClick={() => onChange(key)}
               aria-current={active ? "page" : undefined}
               className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                active ? "bg-ink/[0.08] text-ink" : "text-ink-soft hover:bg-ink/[0.05] hover:text-ink"
+                active
+                  ? "bg-blue-50 text-blue-700 dark:bg-blue-500/[0.14] dark:text-blue-300"
+                  : "text-ink-soft hover:bg-ink/[0.05] hover:text-ink"
               }`}
             >
-              {active && <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-ink" />}
-              <Icon size={18} className={active ? "text-ink" : ""} /> {label}
+              {active && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[#2E6BFF]" />}
+              <Icon size={18} /> {label}
             </button>
           );
         })}

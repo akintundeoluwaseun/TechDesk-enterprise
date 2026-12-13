@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Sparkles, ArrowRight, X, BellRing } from "lucide-react";
+import { accent } from "../kit";
 
 // A spotlight tour: the screen goes dark except for one thing, with a card
 // beside it saying what it is. Shown once, after the first sign-in, and again
@@ -23,24 +24,24 @@ const STEPS = [
     Icon: Sparkles,
   },
   {
-    target: "stats",
-    title: "Your day at a glance",
-    text: "Devices online, open repairs, today's sales, and anything that needs you, across every branch. It refreshes by itself every minute.",
+    target: "read",
+    title: "How the business is doing",
+    text: "Yesterday's takings against the day before, what today has brought in so far, and the last fortnight drawn out. It refreshes by itself every minute.",
   },
   {
     target: "chase",
-    title: "Needs a look",
-    text: "Customers who still owe you, and finished repairs nobody has collected. Tap the phone to call them. You'll get a reminder every 5 hours until it's sorted.",
-  },
-  {
-    target: "sales",
-    title: "Latest sales",
-    text: "Who made each sale, at which branch, what they sold and for how much. Your phone buzzes for every one.",
+    title: "What needs you",
+    text: "Everything waiting on you, most urgent first: a machine that has gone quiet, customers who still owe, repairs nobody has collected. Tap the phone to call them.",
   },
   {
     target: "devices",
-    title: "Your branches' devices",
-    text: "Which computers are reporting in right now. Tap one to open that branch's sales, repairs and stock.",
+    title: "The branches",
+    text: "What each shop has taken today, side by side. Tap one to open its sales, repairs and stock.",
+  },
+  {
+    target: "sales",
+    title: "As it happened",
+    text: "Every sale and every repair from every branch, newest first. Your phone buzzes for each one.",
   },
   {
     target: () => (wide() ? "nav-desk" : "nav-phone"),
@@ -145,8 +146,8 @@ export default function Tour({ onDone }) {
         style={cardStyle}
       >
         {Icon && (
-          <div className="w-12 h-12 mb-4 rounded-2xl grid place-items-center bg-ink">
-            <Icon className="text-ground" size={22} />
+          <div className="w-12 h-12 mb-4 rounded-2xl grid place-items-center" style={accent}>
+            <Icon className="text-white" size={22} />
           </div>
         )}
         <div className="flex items-start gap-3">
@@ -166,7 +167,7 @@ export default function Tour({ onDone }) {
             {i > 0 && i < steps.length - 1 && (
               <button onClick={finish} className="px-3 py-2 text-sm text-ink-faint hover:text-ink">Skip</button>
             )}
-            <button onClick={next} className="px-4 py-2 rounded-full bg-ink text-ground text-sm font-semibold flex items-center gap-1.5">
+            <button onClick={next} style={accent} className="px-4 py-2 rounded-full text-white text-sm font-semibold flex items-center gap-1.5">
               {i === 0 ? "Show me" : i === steps.length - 1 ? "Done" : "Next"} <ArrowRight size={15} />
             </button>
           </div>

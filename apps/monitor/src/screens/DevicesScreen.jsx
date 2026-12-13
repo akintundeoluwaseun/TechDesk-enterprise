@@ -1,73 +1,93 @@
 import React from "react";
 import { Monitor, ChevronRight, Building2, Unplug } from "lucide-react";
-import { Card, Empty, IconBubble, StatusDot } from "../components/ui";
+import { Chip, Empty, Row, ScreenTitle, Surface } from "../kit";
+import { sum } from "../insights";
 import { ago } from "../format";
+import { money } from "../currency";
 
-export default function DevicesScreen({ data, onOpenBranch }) {
+export default function DevicesScreen({ data, insights, onOpenBranch }) {
   const branches = data?.branches || [];
+  const live = insights?.ok;
 
   return (
-    <div className="px-4 lg:px-0">
-      <h1 className="text-2xl lg:text-3xl font-bold mb-1 m-rise">Branches</h1>
-      <p className="text-ink-soft mb-5">Every shop reporting to you.</p>
+    <div>
+      <ScreenTitle title="Branches" sub="Every shop reporting to you, and the machines they report from." />
 
       {branches.length === 0 ? (
-        <Empty
-          title="No branches yet"
-          detail="Each branch connects from its own computer: Settings → Connect to HQ, then your phone number."
-        />
+        <div className="px-4 lg:px-0">
+          <Surface>
+            <Empty
+              icon={Building2}
+              title="No branches yet"
+              hint="Each branch connects from its own computer: Settings → Connect to HQ, then your phone number."
+            />
+          </Surface>
+        </div>
       ) : (
-        <div className="m-stagger grid gap-4 lg:grid-cols-2 lg:items-start">
-          {branches.map((b) => (
-            <Card key={b.id} className="overflow-hidden">
-              <button
-                onClick={() => onOpenBranch(b.id)}
-                className="w-full flex items-center gap-3 p-4 text-left hover:bg-ink/[0.04] transition-colors"
-              >
-                <IconBubble tone="blue"><Building2 size={18} /></IconBubble>
-                <div className="flex-1 min-w-0">
-                  <div className="font-semibold truncate">{b.name}</div>
-                  <div className="text-xs text-ink-faint mt-0.5">
-                    {b.salesToday ?? 0} sale{(b.salesToday ?? 0) === 1 ? "" : "s"} today
-                  </div>
-                </div>
-                <ChevronRight className="text-ink-faint shrink-0" size={18} />
-              </button>
+        <div className="px-4 lg:px-0 m-stagger grid gap-4 lg:grid-cols-2 lg:items-start">
+          {branches.map((b) => {
+            const devices = b.devices || [];
+            const online = devices.filter((d) => d.online).length;
+            return (
+              <Surface key={b.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpenBranch(b.id)}
+                  className="w-full flex items-center gap-3.5 px-4 py-4 text-left hover:bg-ink/[0.03] transition-colors"
+                >
+                  <span className="shrink-0 grid place-items-center w-11 h-11 rounded-[15px] bg-blue-100 text-blue-600 dark:bg-blue-500/18 dark:text-blue-400">
+                    <Building2 size={21} strokeWidth={1.9} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[17px] font-bold tracking-[-0.02em] truncate">{b.name}</span>
+                    <span className="block text-[13px] text-ink-faint mt-0.5">
+                      {b.salesToday ?? 0} sale{(b.salesToday ?? 0) === 1 ? "" : "s"} today
+                      {live ? ` · ${money(sum(insights, "today", b.id).revenue)}` : ""}
+                    </span>
+                  </span>
+                  <ChevronRight className="text-ink-faint shrink-0" size={18} />
+                </button>
 
-              {/* A branch with nothing connected said nothing at all: the card
-                  showed the name and the sales and stopped, which reads as
-                  "fine". A shop that had just disconnected a device looked
-                  here and saw no difference. */}
-              {(b.devices || []).length === 0 && (
-                <div className="border-t border-line px-4 py-3 bg-ink/[0.03] flex items-center gap-3">
-                  <Unplug className="text-ink-faint shrink-0" size={16} />
-                  <div className="text-sm text-ink-faint">
-                    Nothing connected here. Connect TechDesk on the shop's computer or phone.
-                  </div>
-                </div>
-              )}
-
-              {(b.devices || []).length > 0 && (
-                <div className="border-t border-line divide-y divide-line">
-                  {b.devices.map((d) => (
-                    <div key={d.id} className="flex items-center gap-3 px-4 py-3 bg-ink/[0.03]">
-                      <Monitor className="text-ink-faint shrink-0" size={16} />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm">
-                          {d.role === "manager" ? "Manager's computer" : "Shop floor"}
-                          {d.edition ? ` · ${d.edition}` : ""}
-                        </div>
-                        <div className="text-xs text-ink-faint mt-0.5">
-                          {d.online ? "Reporting in" : `Last seen ${ago(d.lastSeenAt)}`}
-                        </div>
-                      </div>
-                      <StatusDot online={d.online} />
+                {/* A branch with nothing connected used to say nothing at all:
+                    the card showed the name and the sales and stopped, which
+                    reads as "fine". */}
+                {devices.length === 0 ? (
+                  <Row
+                    icon={Unplug}
+                    tone="warn"
+                    title="Nothing connected here"
+                    sub="Open TechDesk on the shop's computer or phone and connect it to HQ."
+                    wrap
+                    last
+                    className="bg-ink/[0.02]"
+                  />
+                ) : (
+                  <>
+                    <div className="px-4 py-2 border-t border-line bg-ink/[0.02] flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-faint">
+                        {devices.length === 1 ? "The machine" : "The machines"}
+                      </span>
+                      <Chip tone={online === devices.length ? "good" : online ? "warn" : "bad"} dot live={online > 0}>
+                        {online} of {devices.length} reporting
+                      </Chip>
                     </div>
-                  ))}
-                </div>
-              )}
-            </Card>
-          ))}
+                    {devices.map((d, i) => (
+                      <Row
+                        key={d.id}
+                        icon={Monitor}
+                        tone={d.online ? "good" : "plain"}
+                        title={d.role === "manager" ? "Manager's computer" : "Shop floor"}
+                        sub={[d.edition, d.online ? "reporting in" : `last seen ${ago(d.lastSeenAt)}`].filter(Boolean).join(" · ")}
+                        right={<Chip tone={d.online ? "good" : "warn"} dot live={d.online}>{d.online ? "Online" : "Offline"}</Chip>}
+                        last={i === devices.length - 1}
+                        className="bg-ink/[0.02]"
+                      />
+                    ))}
+                  </>
+                )}
+              </Surface>
+            );
+          })}
         </div>
       )}
     </div>
