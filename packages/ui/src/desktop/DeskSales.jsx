@@ -149,7 +149,7 @@ export default function DeskSales({
         <List
           head={`${shown.length} ${shown.length === 1 ? "sale" : "sales"}`}
           footer={
-            <div className={`flex items-center justify-between text-[12px] ${d.muted}`}>
+            <div className={`flex items-center justify-between text-[13px] ${d.muted}`}>
               <span>Arrow keys walk the list</span>
               <span className="tabular-nums font-semibold">{fmt(took)}</span>
             </div>
@@ -217,7 +217,7 @@ export default function DeskSales({
             }
             footer={
               <div className="flex items-baseline justify-between">
-                <span className={`text-[13px] ${d.muted}`}>Total</span>
+                <span className={`text-[14px] ${d.muted}`}>Total</span>
                 <span className={`text-[24px] font-bold tabular-nums tracking-[-0.02em] ${d.title}`}>
                   {fmt(open.total)}
                 </span>
@@ -231,28 +231,28 @@ export default function DeskSales({
                 </DetailRow>
               ))}
               {(open.items || []).length === 0 && (
-                <p className={`text-[13px] ${d.muted}`}>Nothing was itemised on this sale.</p>
+                <p className={`text-[14px] ${d.muted}`}>Nothing was itemised on this sale.</p>
               )}
             </DetailSection>
 
             <DetailSection title="The money">
               <div data-tour="sale-status" className="flex items-center gap-2 mb-3">
                 <label className="flex-1">
-                  <span className={`block text-[11px] mb-1 ${d.faint}`}>Status</span>
+                  <span className={`block text-[12px] mb-1 ${d.faint}`}>Status</span>
                   <select
                     value={salePaymentStatus(open)}
                     onChange={(e) => onSetStatus(open, e.target.value)}
-                    className={`w-full h-10 rounded-xl pl-3 text-[13.5px] outline-none ${d.field} ${d.title}`}
+                    className={`w-full h-10 rounded-xl pl-3 text-[14.5px] outline-none ${d.field} ${d.title}`}
                   >
                     {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </label>
                 <label className="flex-1">
-                  <span className={`block text-[11px] mb-1 ${d.faint}`}>Paid by</span>
+                  <span className={`block text-[12px] mb-1 ${d.faint}`}>Paid by</span>
                   <select
                     value={open.paymentMethod}
                     onChange={(e) => onSetMethod(open, e.target.value)}
-                    className={`w-full h-10 rounded-xl pl-3 text-[13.5px] outline-none ${d.field} ${d.title}`}
+                    className={`w-full h-10 rounded-xl pl-3 text-[14.5px] outline-none ${d.field} ${d.title}`}
                   >
                     {methods.map((m) => <option key={m} value={m}>{m}</option>)}
                   </select>

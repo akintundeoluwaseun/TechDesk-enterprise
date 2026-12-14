@@ -110,14 +110,14 @@ export default function DeskHeader() {
   // Three grey circles at the end of the bar read as three unrelated buttons
   // someone had dropped there. They are tools: one shape, flat, with the
   // hover doing the work a filled circle used to do.
-  const iconBtn = `w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+  const iconBtn = `w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
     t.dark ? "hover:bg-white/[0.06]" : "hover:bg-black/[0.05]"
   }`;
   const hair = t.dark ? "bg-white/[0.09]" : "bg-black/[0.09]";
 
   return (
     <header
-      className={`hidden md:flex sticky top-0 z-30 items-center gap-1 px-4 lg:px-6 h-[52px] border-b backdrop-blur-xl ${
+      className={`hidden md:flex sticky top-0 z-30 items-center gap-1.5 px-5 lg:px-7 h-16 border-b backdrop-blur-xl ${
         t.dark ? "border-white/[0.07] bg-neutral-950/70" : "border-black/[0.06] bg-white/60"
       }`}
     >
@@ -125,28 +125,28 @@ export default function DeskHeader() {
             left open. It is a field at the end of a row of tools now: the
             same height as the buttons beside it, and only as wide as a thing
             you type two words into. */}
-        <div className="relative min-w-0 flex-1 max-w-[300px]">
+        <div className="relative min-w-0 flex-1 max-w-[380px]">
           <div
-            className={`flex items-center gap-2 h-8 rounded-lg px-2.5 border transition-colors focus-within:border-blue-500 ${
+            className={`flex items-center gap-2.5 h-10 rounded-xl px-3.5 border transition-colors focus-within:border-blue-500 ${
               t.dark ? "border-white/[0.09] bg-white/[0.03]" : "border-black/[0.09] bg-black/[0.02]"
             }`}
           >
-            <Search className={`w-[15px] h-[15px] shrink-0 ${t.textMuted}`} />
+            <Search className={`w-[18px] h-[18px] shrink-0 ${t.textMuted}`} />
             <input
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search anything..."
-              className="bg-transparent outline-none text-[13px] flex-1 min-w-0"
+              className="bg-transparent outline-none text-[15px] flex-1 min-w-0"
             />
             {query ? (
               <button onClick={() => setQuery("")} className={t.textMuted}>
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             ) : (
               <span
                 title={`Press ${MOD_KEY_LABEL}+K to search`}
-                className={`text-[10px] font-medium tracking-wide whitespace-nowrap ${t.textMuted}`}
+                className={`text-[11.5px] font-medium tracking-wide whitespace-nowrap ${t.textMuted}`}
               >
                 {MOD_KEY_LABEL}+K
               </span>
@@ -155,18 +155,18 @@ export default function DeskHeader() {
           {query && (
             <div className={`absolute top-full mt-2 w-full rounded-xl overflow-hidden z-20 ${t.cardBg}`}>
               {searchResults.length === 0 ? (
-                <div className={`px-4 py-3 text-sm ${t.textMuted}`}>No results</div>
+                <div className={`px-4 py-3 text-[15px] ${t.textMuted}`}>No results</div>
               ) : (
                 searchResults.map((r, i) => (
                   <button
                     key={i}
                     onClick={() => goTo(r.path)}
-                    className={`w-full text-left px-4 py-2.5 text-sm flex items-center justify-between ${
+                    className={`w-full text-left px-4 py-3 text-[15px] flex items-center justify-between ${
                       t.dark ? "hover:bg-white/5" : "hover:bg-black/5"
                     }`}
                   >
                     <span className={t.textPrimary}>{r.label}</span>
-                    <span className={`text-xs ${t.textMuted}`}>{r.type}</span>
+                    <span className={`text-[13px] ${t.textMuted}`}>{r.type}</span>
                   </button>
                 ))
               )}
@@ -177,7 +177,7 @@ export default function DeskHeader() {
         <div className="ml-auto" aria-hidden="true" />
 
         <button onClick={toggleDark} aria-label="Switch light and dark" className={iconBtn}>
-          <Sun className={`w-[17px] h-[17px] ${t.textSecondary}`} />
+          <Sun className={`w-[20px] h-[20px] ${t.textSecondary}`} />
         </button>
 
         {isAdmin && (
@@ -189,8 +189,8 @@ export default function DeskHeader() {
             }}
             className={`relative ${iconBtn}`}
           >
-            <Bell className={`w-[17px] h-[17px] ${t.textSecondary}`} />
-            {hasAlerts && <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-blue-500" />}
+            <Bell className={`w-[20px] h-[20px] ${t.textSecondary}`} />
+            {hasAlerts && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-blue-500" />}
           </button>
           {notifOpen && (
             <div className={`absolute right-0 top-full mt-2 w-96 rounded-2xl overflow-hidden z-20 shadow-xl ${t.cardBg}`}>
@@ -285,7 +285,7 @@ export default function DeskHeader() {
         </div>
         )}
 
-        <div className={`w-px h-5 mx-1.5 ${hair}`} aria-hidden="true" />
+        <div className={`w-px h-6 mx-2 ${hair}`} aria-hidden="true" />
 
         <div className="relative">
           <button
@@ -293,18 +293,18 @@ export default function DeskHeader() {
               setMenuOpen((o) => !o);
               setNotifOpen(false);
             }}
-            className={`flex items-center gap-1 h-8 pl-1 pr-1 rounded-lg transition-colors ${
+            className={`flex items-center gap-1 h-10 pl-1.5 pr-1.5 rounded-xl transition-colors ${
               t.dark ? "hover:bg-white/[0.06]" : "hover:bg-black/[0.05]"
             }`}
           >
-            <ShopMark size={24} rounded="rounded-md" className="w-6 h-6" />
-            <ChevronDown className={`w-3.5 h-3.5 ${t.textMuted}`} />
+            <ShopMark size={30} rounded="rounded-lg" className="w-[30px] h-[30px]" />
+            <ChevronDown className={`w-4 h-4 ${t.textMuted}`} />
           </button>
           {menuOpen && (
-            <div className={`absolute right-0 top-full mt-2 w-52 rounded-xl overflow-hidden z-20 ${t.cardBg}`}>
+            <div className={`absolute right-0 top-full mt-2 w-60 rounded-xl overflow-hidden z-20 ${t.cardBg}`}>
               <div className={`px-4 py-3 border-b ${t.divider}`}>
-                <div className={`text-sm font-semibold ${t.textPrimary}`}>{user?.name}</div>
-                <div className={`text-xs ${t.textMuted}`}>{user?.role}</div>
+                <div className={`text-[15px] font-semibold ${t.textPrimary}`}>{user?.name}</div>
+                <div className={`text-[13px] mt-0.5 ${t.textMuted}`}>{user?.role}</div>
               </div>
               {isAdmin && (
                 <button
@@ -312,11 +312,11 @@ export default function DeskHeader() {
                     setMenuOpen(false);
                     navigate("/settings");
                   }}
-                  className={`w-full flex items-center gap-2 px-4 py-2.5 text-sm ${t.textPrimary} ${
+                  className={`w-full flex items-center gap-2 px-4 py-3 text-[15px] ${t.textPrimary} ${
                     t.dark ? "hover:bg-white/5" : "hover:bg-black/5"
                   }`}
                 >
-                  <SettingsIcon className="w-4 h-4" /> Settings
+                  <SettingsIcon className="w-[18px] h-[18px]" /> Settings
                 </button>
               )}
               <button
@@ -324,31 +324,31 @@ export default function DeskHeader() {
                   setMenuOpen(false);
                   handleSwitchUser();
                 }}
-                className={`w-full flex items-center gap-2 px-4 py-2.5 text-sm ${t.textPrimary} ${
+                className={`w-full flex items-center gap-2 px-4 py-3 text-[15px] ${t.textPrimary} ${
                   t.dark ? "hover:bg-white/5" : "hover:bg-black/5"
                 }`}
               >
-                <UsersIcon className="w-4 h-4" /> Switch user
+                <UsersIcon className="w-[18px] h-[18px]" /> Switch user
               </button>
               <button
                 onClick={() => {
                   setMenuOpen(false);
                   openHelp();
                 }}
-                className={`w-full flex items-center gap-2 px-4 py-2.5 text-sm ${t.textPrimary} ${
+                className={`w-full flex items-center gap-2 px-4 py-3 text-[15px] ${t.textPrimary} ${
                   t.dark ? "hover:bg-white/5" : "hover:bg-black/5"
                 }`}
               >
-                <HelpCircle className="w-4 h-4" /> Help
+                <HelpCircle className="w-[18px] h-[18px]" /> Help
               </button>
 {IS_DESKTOP_APP && (
               <button
                 onClick={handlePowerOff}
-                className={`w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-500 ${
+                className={`w-full flex items-center gap-2 px-4 py-3 text-[15px] text-red-500 ${
                   t.dark ? "hover:bg-white/5" : "hover:bg-black/5"
                 }`}
               >
-                <Power className="w-4 h-4" /> Power off
+                <Power className="w-[18px] h-[18px]" /> Power off
               </button>
               )}
             </div>

@@ -176,7 +176,7 @@ export default function DeskRepairs({
         <List
           head={`${shown.length} ${shown.length === 1 ? one.toLowerCase() : many.toLowerCase()}`}
           footer={
-            <div className={`flex items-center justify-between text-[12px] ${d.muted}`}>
+            <div className={`flex items-center justify-between text-[13px] ${d.muted}`}>
               <span>Arrow keys walk the list</span>
               {showOwed && owed > 0 && <span className="tabular-nums font-semibold">{fmt(owed)} owed</span>}
             </div>
@@ -248,7 +248,7 @@ export default function DeskRepairs({
             }
             footer={
               <div className="flex items-baseline justify-between">
-                <span className={`text-[13px] ${d.muted}`}>
+                <span className={`text-[14px] ${d.muted}`}>
                   {repairOwed(open) > 0 ? "Still owed" : "Job total"}
                 </span>
                 <span className={`text-[24px] font-bold tabular-nums tracking-[-0.02em] ${
@@ -264,23 +264,23 @@ export default function DeskRepairs({
             <DetailSection title="Where it stands">
               <div data-tour="repair-status" className="flex items-center gap-2 mb-3">
                 <label className="flex-1">
-                  <span className={`block text-[11px] mb-1 ${d.faint}`}>Stage</span>
+                  <span className={`block text-[12px] mb-1 ${d.faint}`}>Stage</span>
                   <select
                     value={open.status}
                     aria-label={`${one} status`}
                     onChange={(e) => onSetStatus(open, e.target.value)}
-                    className={`w-full h-10 rounded-xl pl-3 text-[13.5px] outline-none ${d.field} ${d.title}`}
+                    className={`w-full h-10 rounded-xl pl-3 text-[14.5px] outline-none ${d.field} ${d.title}`}
                   >
                     {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </label>
                 <label className="flex-1">
-                  <span className={`block text-[11px] mb-1 ${d.faint}`}>Payment</span>
+                  <span className={`block text-[12px] mb-1 ${d.faint}`}>Payment</span>
                   <select
                     value={repairPaymentStatus(open)}
                     aria-label="Payment"
                     onChange={(e) => onSetPayment(open, e.target.value)}
-                    className={`w-full h-10 rounded-xl pl-3 text-[13.5px] outline-none ${d.field} ${d.title}`}
+                    className={`w-full h-10 rounded-xl pl-3 text-[14.5px] outline-none ${d.field} ${d.title}`}
                   >
                     {payments.map((p) => <option key={p} value={p}>{p}</option>)}
                   </select>
@@ -297,7 +297,7 @@ export default function DeskRepairs({
             </DetailSection>
 
             <DetailSection title={labels?.problemLabel || "What is wrong with it"}>
-              <p className={`text-[14px] leading-relaxed ${d.body}`}>
+              <p className={`text-[15px] leading-relaxed ${d.body}`}>
                 {open.problem || "Nothing was written down."}
               </p>
             </DetailSection>
@@ -312,7 +312,7 @@ export default function DeskRepairs({
             </DetailSection>
 
             <DetailSection title="Notes">
-              <p className={`text-[14px] leading-relaxed ${open.notes ? d.body : d.muted}`}>
+              <p className={`text-[15px] leading-relaxed ${open.notes ? d.body : d.muted}`}>
                 {open.notes || "No notes on this job."}
               </p>
             </DetailSection>

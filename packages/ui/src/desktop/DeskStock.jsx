@@ -155,7 +155,7 @@ export default function DeskStock({
                 value={category}
                 aria-label="Category"
                 onChange={(e) => setCategory(e.target.value)}
-                className={`h-7 rounded-full pl-2.5 pr-7 text-[12px] font-medium outline-none ${d.field} ${d.body}`}
+                className={`h-8 rounded-full pl-3 pr-7 text-[13px] font-medium outline-none ${d.field} ${d.body}`}
               >
                 {categories.map((c) => (
                   <option key={c} value={c}>{c === "All" ? "All categories" : c}</option>
@@ -165,7 +165,7 @@ export default function DeskStock({
                 value={sort}
                 aria-label="Sort"
                 onChange={(e) => setSort(e.target.value)}
-                className={`h-7 rounded-full pl-2.5 pr-7 text-[12px] font-medium outline-none ${d.field} ${d.body}`}
+                className={`h-8 rounded-full pl-3 pr-7 text-[13px] font-medium outline-none ${d.field} ${d.body}`}
               >
                 <option value="recent">Newest first</option>
                 <option value="name-asc">Name (A–Z)</option>
@@ -183,13 +183,13 @@ export default function DeskStock({
                 type="button"
                 data-tour="page-export"
                 onClick={() => onExport(shown, tab)}
-                className={`inline-flex items-center gap-1.5 text-[12px] font-semibold ${d.muted} hover:underline`}
+                className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${d.muted} hover:underline`}
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 {tab === "low-stock" ? "Export this restock list" : "Export this list"}
               </button>
               {canSeeValue && (
-                <span className={`text-[12px] tabular-nums font-semibold ${d.body}`}>{fmt(shownValue)}</span>
+                <span className={`text-[13px] tabular-nums font-semibold ${d.body}`}>{fmt(shownValue)}</span>
               )}
             </div>
           }
@@ -267,7 +267,7 @@ export default function DeskStock({
               // shelf = N0" is noise on every sold-out line. With none
               // left there is only one number worth printing.
               <div className="flex items-baseline justify-between">
-                <span className={`text-[13px] ${d.muted}`}>
+                <span className={`text-[14px] ${d.muted}`}>
                   {canSeeValue && units(open) > 0
                     ? `${units(open)} × ${fmt(open.price)} on the shelf`
                     : "Sells for"}
@@ -284,7 +284,7 @@ export default function DeskStock({
             {isLowStock(open) && (
               <div className={`flex items-start gap-3 rounded-xl p-3.5 mb-6 bg-orange-500/[0.09]`}>
                 <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-orange-500" />
-                <p className={`text-[13.5px] leading-relaxed ${d.body}`}>
+                <p className={`text-[14.5px] leading-relaxed ${d.body}`}>
                   Only {units(open)} left, and you restock at {open.lowStockThreshold ?? 5}.
                   Order about <strong className={d.title}>{suggestedReorder(open)} more</strong> to
                   get back to a full shelf.
@@ -325,13 +325,13 @@ export default function DeskStock({
 
             {open.description && (
               <DetailSection title="Notes">
-                <p className={`text-[14px] leading-relaxed ${d.body}`}>{open.description}</p>
+                <p className={`text-[15px] leading-relaxed ${d.body}`}>{open.description}</p>
               </DetailSection>
             )}
 
             {open.sharedFrom && (
               <DetailSection title="Where it lives">
-                <p className={`text-[13.5px] leading-relaxed ${d.muted}`}>
+                <p className={`text-[14.5px] leading-relaxed ${d.muted}`}>
                   This is {open.sharedFrom}'s stock, shown here because the branches are
                   synced. It cannot be rung up on a sale or fitted to a repair from this
                   shop -- the units physically sit with them.

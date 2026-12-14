@@ -37,8 +37,8 @@ import { useThemeTokens } from "../lib/ThemeContext";
 export const ACCENT = "linear-gradient(150deg, #2E6BFF 0%, #1D4FD8 100%)";
 export const ACCENT_SOLID = "#2E6BFF";
 
-/** The app bar is 52px; a workspace fills what is left of the window. */
-export const HEADER_H = 52;
+/** The app bar is 64px; a workspace fills what is left of the window. */
+export const HEADER_H = 64;
 
 /** The tokens the desktop uses, derived from the shop's light/dark choice. */
 export function useDeskTokens() {
@@ -62,6 +62,13 @@ export function useDeskTokens() {
     hover: dark ? "hover:bg-white/[0.04]" : "hover:bg-neutral-50",
     selected: dark ? "bg-white/[0.07]" : "bg-[#2E6BFF]/[0.07]",
     field: dark ? "bg-white/[0.05] border border-white/10" : "bg-neutral-100 border border-transparent",
+    // A control that sits on the ground rather than inside a panel. The
+    // ground is neutral-100, so a `field` out there is the same colour as
+    // what is behind it -- the shop could not see where to type.
+    onGround: dark ? "bg-white/[0.05] border border-white/10" : "bg-white border border-neutral-200",
+    // The track a segmented control's pill slides along: a shade darker
+    // than the ground, so the white pill on it reads as the live one.
+    track: dark ? "bg-white/[0.05] border border-white/10" : "bg-neutral-200/60 border border-transparent",
   };
 }
 
@@ -104,20 +111,27 @@ export function Toolbar({ title, sub, children, action }) {
   return (
     <div className="shrink-0 px-6 lg:px-8 pt-6 pb-4 flex items-start gap-4 flex-wrap">
       <div className="min-w-0 mr-auto">
-        <h1 className={`text-[26px] font-bold leading-tight tracking-[-0.02em] ${d.title}`}>{title}</h1>
-        {sub && <p className={`text-[14px] mt-1 ${d.muted}`}>{sub}</p>}
+        <h1 className={`text-[28px] font-bold leading-tight tracking-[-0.02em] ${d.title}`}>{title}</h1>
+        {sub && <p className={`text-[15px] mt-1 ${d.muted}`}>{sub}</p>}
       </div>
-      {children}
-      {action}
+      {/* The filters, the search and the page's buttons move as one block.
+          Left as loose children they broke apart mid-row at 1440px, and the
+          search box ended up on a line of its own under the title. */}
+      {(children || action) && (
+        <div className="flex items-center justify-end gap-2.5 flex-wrap min-w-0">
+          {children}
+          {action}
+        </div>
+      )}
     </div>
   );
 }
 
 /** The search box that narrows the list. */
-export function SearchField({ value, onChange, placeholder, width = "w-72", ...rest }) {
+export function SearchField({ value, onChange, placeholder, width = "w-64", ...rest }) {
   const d = useDeskTokens();
   return (
-    <div className={`flex items-center gap-2 h-10 px-3.5 rounded-full ${width} ${d.field}`}>
+    <div className={`flex items-center gap-2 h-11 px-3.5 rounded-full shrink min-w-[150px] ${width} ${d.onGround}`}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`shrink-0 ${d.muted}`} aria-hidden="true">
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-3.5-3.5" strokeLinecap="round" />
@@ -126,7 +140,7 @@ export function SearchField({ value, onChange, placeholder, width = "w-72", ...r
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`bg-transparent outline-none text-[14px] flex-1 min-w-0 ${d.title}`}
+        className={`bg-transparent outline-none text-[15px] flex-1 min-w-0 ${d.title}`}
         {...rest}
       />
     </div>
@@ -137,7 +151,7 @@ export function SearchField({ value, onChange, placeholder, width = "w-72", ...r
 export function Segmented({ items, value, onChange }) {
   const d = useDeskTokens();
   return (
-    <div className={`inline-flex items-center p-1 rounded-full ${d.field}`} role="tablist">
+    <div className={`inline-flex items-center p-1 rounded-full ${d.track}`} role="tablist">
       {items.map((it) => {
         const on = it.value === value;
         return (
@@ -147,7 +161,7 @@ export function Segmented({ items, value, onChange }) {
             role="tab"
             aria-selected={on}
             onClick={() => onChange(it.value)}
-            className={`h-8 px-3.5 rounded-full text-[13px] font-semibold transition-colors ${
+            className={`h-10 px-3 rounded-full text-[14.5px] font-semibold whitespace-nowrap transition-colors ${
               on
                 ? d.dark
                   ? "bg-neutral-900 text-white shadow-sm"
@@ -180,12 +194,12 @@ export function SummaryStrip({ items }) {
         {items.map((it, i) => (
           <div
             key={it.label}
-            className={`px-5 py-3.5 flex-1 min-w-0 ${i > 0 ? `border-l ${d.hairline}` : ""}`}
+            className={`px-5 py-4 flex-1 min-w-0 ${i > 0 ? `border-l ${d.hairline}` : ""}`}
           >
-            <div className={`text-[11px] font-semibold uppercase tracking-[0.09em] truncate ${d.faint}`}>
+            <div className={`text-[12px] font-semibold uppercase tracking-[0.08em] truncate ${d.faint}`}>
               {it.label}
             </div>
-            <div className={`text-[19px] font-bold tabular-nums tracking-[-0.01em] mt-0.5 truncate ${it.tone || d.title}`}>
+            <div className={`text-[23px] font-bold tabular-nums tracking-[-0.01em] mt-1 truncate ${it.tone || d.title}`}>
               {it.value}
             </div>
           </div>
@@ -201,7 +215,7 @@ export function List({ head, children, footer }) {
   return (
     <>
       {head && (
-        <div className={`shrink-0 px-4 py-2 border-b ${d.hairline} text-[11px] font-semibold uppercase tracking-[0.09em] ${d.faint} min-h-[38px] flex items-center`}>
+        <div className={`shrink-0 px-4 py-2 border-b ${d.hairline} text-[12px] font-semibold uppercase tracking-[0.08em] ${d.faint} min-h-[44px] flex items-center`}>
           {head}
         </div>
       )}
@@ -218,12 +232,12 @@ export function ListGroup({ label, right }) {
   const d = useDeskTokens();
   return (
     <div
-      className={`sticky top-0 z-10 px-4 py-1.5 flex items-center justify-between gap-3 backdrop-blur-sm ${
+      className={`sticky top-0 z-10 px-4 py-2 flex items-center justify-between gap-3 backdrop-blur-sm ${
         d.dark ? "bg-neutral-900/90" : "bg-white/90"
       }`}
     >
-      <span className={`text-[11px] font-semibold uppercase tracking-[0.09em] ${d.faint}`}>{label}</span>
-      {right && <span className={`text-[11px] tabular-nums ${d.faint}`}>{right}</span>}
+      <span className={`text-[12px] font-semibold uppercase tracking-[0.08em] ${d.faint}`}>{label}</span>
+      {right && <span className={`text-[12px] tabular-nums ${d.faint}`}>{right}</span>}
     </div>
   );
 }
@@ -245,19 +259,19 @@ export function ListRow({ title, sub, meta, right, rightSub, selected, onClick, 
       role="option"
       aria-selected={!!selected}
       onClick={onClick}
-      className={`w-full text-left px-4 py-2.5 flex items-center gap-3 border-l-2 ${
+      className={`w-full text-left px-4 py-3 flex items-center gap-3 border-l-2 ${
         selected ? `${d.selected} border-l-[#2E6BFF]` : `border-l-transparent ${d.hover}`
       }`}
     >
       <span className="min-w-0 flex-1">
-        <span className={`block text-[14px] font-semibold truncate ${d.title}`}>{title}</span>
-        {sub && <span className={`block text-[12.5px] truncate ${d.muted}`}>{sub}</span>}
+        <span className={`block text-[15px] font-semibold truncate ${d.title}`}>{title}</span>
+        {sub && <span className={`block text-[13.5px] truncate mt-0.5 ${d.muted}`}>{sub}</span>}
       </span>
       {meta}
       {(right || rightSub) && (
         <span className="shrink-0 text-right">
-          {right && <span className={`block text-[14px] font-semibold tabular-nums ${tone || d.title}`}>{right}</span>}
-          {rightSub && <span className={`block text-[11.5px] tabular-nums ${d.faint}`}>{rightSub}</span>}
+          {right && <span className={`block text-[15px] font-semibold tabular-nums ${tone || d.title}`}>{right}</span>}
+          {rightSub && <span className={`block text-[12.5px] tabular-nums mt-0.5 ${d.faint}`}>{rightSub}</span>}
         </span>
       )}
     </button>
@@ -276,7 +290,7 @@ const DOTS = {
 export function Tag({ tone = "plain", children, className = "" }) {
   return (
     <span
-      className={`shrink-0 inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+      className={`shrink-0 inline-flex items-center text-[12.5px] font-semibold px-2.5 py-1 rounded-full ${
         DOTS[tone] || DOTS.plain
       } ${className}`}
     >
@@ -301,10 +315,10 @@ export function Detail({ eyebrow, title, sub, chips, actions, children, footer }
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
             {eyebrow && (
-              <div className={`text-[11px] font-semibold uppercase tracking-[0.09em] ${d.faint}`}>{eyebrow}</div>
+              <div className={`text-[12px] font-semibold uppercase tracking-[0.08em] ${d.faint}`}>{eyebrow}</div>
             )}
-            <h2 className={`text-[21px] font-bold tracking-[-0.02em] truncate mt-0.5 ${d.title}`}>{title}</h2>
-            {sub && <p className={`text-[13.5px] mt-1 ${d.muted}`}>{sub}</p>}
+            <h2 className={`text-[23px] font-bold tracking-[-0.02em] truncate mt-1 ${d.title}`}>{title}</h2>
+            {sub && <p className={`text-[14.5px] mt-1.5 ${d.muted}`}>{sub}</p>}
             {chips && <div className="flex items-center gap-1.5 flex-wrap mt-2.5">{chips}</div>}
           </div>
         </div>
@@ -326,7 +340,7 @@ export function DetailSection({ title, right, children, className = "" }) {
     <section className={`mb-6 last:mb-0 ${className}`}>
       {(title || right) && (
         <div className="flex items-center justify-between gap-3 mb-2.5">
-          <h3 className={`text-[11px] font-semibold uppercase tracking-[0.09em] ${d.faint}`}>{title}</h3>
+          <h3 className={`text-[12px] font-semibold uppercase tracking-[0.08em] ${d.faint}`}>{title}</h3>
           {right}
         </div>
       )}
@@ -339,9 +353,9 @@ export function DetailSection({ title, right, children, className = "" }) {
 export function DetailRow({ label, children, tone }) {
   const d = useDeskTokens();
   return (
-    <div className={`flex items-baseline justify-between gap-4 py-1.5 border-b last:border-0 ${d.hairlineSoft}`}>
-      <span className={`text-[13px] shrink-0 ${d.muted}`}>{label}</span>
-      <span className={`text-[13.5px] text-right tabular-nums ${tone || d.body}`}>{children}</span>
+    <div className={`flex items-baseline justify-between gap-4 py-2.5 border-b last:border-0 ${d.hairlineSoft}`}>
+      <span className={`text-[14.5px] shrink-0 ${d.muted}`}>{label}</span>
+      <span className={`text-[14.5px] text-right tabular-nums ${tone || d.body}`}>{children}</span>
     </div>
   );
 }
@@ -363,8 +377,8 @@ export function Empty({ icon: Icon, title, hint, action }) {
             <Icon className="w-5 h-5" />
           </span>
         )}
-        <div className={`text-[15px] font-semibold ${d.title}`}>{title}</div>
-        {hint && <p className={`text-[13px] mt-1 leading-relaxed ${d.muted}`}>{hint}</p>}
+        <div className={`text-[16.5px] font-semibold ${d.title}`}>{title}</div>
+        {hint && <p className={`text-[14px] mt-1.5 leading-relaxed ${d.muted}`}>{hint}</p>}
         {action && <div className="mt-4">{action}</div>}
       </div>
     </div>
@@ -378,7 +392,7 @@ export function Primary({ children, onClick, icon: Icon, ...rest }) {
       type="button"
       onClick={onClick}
       style={{ background: ACCENT }}
-      className="inline-flex items-center gap-2 h-10 px-4 rounded-full text-[14px] font-semibold text-white shadow-[0_8px_18px_rgba(46,107,255,0.26)]"
+      className="inline-flex items-center gap-2 h-11 px-4 rounded-full text-[15px] font-semibold whitespace-nowrap text-white shadow-[0_8px_18px_rgba(46,107,255,0.26)]"
       {...rest}
     >
       {Icon && <Icon className="w-4 h-4" />}
@@ -395,7 +409,7 @@ export function Quiet({ children, onClick, icon: Icon, danger = false, className
     <Tag_
       {...(Tag_ === "button" ? { type: "button" } : {})}
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-[13px] font-medium ${
+      className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-full text-[14.5px] font-medium whitespace-nowrap ${
         danger
           ? "text-rose-500 bg-rose-500/10 hover:bg-rose-500/15"
           // Not d.field: that is the ground's own colour, so a quiet
@@ -404,7 +418,7 @@ export function Quiet({ children, onClick, icon: Icon, danger = false, className
       } ${className}`}
       {...rest}
     >
-      {Icon && <Icon className="w-[15px] h-[15px] shrink-0" />}
+      {Icon && <Icon className="w-[17px] h-[17px] shrink-0" />}
       {children}
     </Tag_>
   );

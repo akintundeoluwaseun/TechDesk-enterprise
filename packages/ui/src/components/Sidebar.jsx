@@ -103,8 +103,8 @@ export default function Sidebar({ onOpenActivation }) {
   // same rhythm as the pages above them. The active page is marked by a bar
   // at the left edge and by weight -- not by a filled blue block, which made
   // every page look like a button someone had already pressed.
-  const rowBase = `group relative flex items-center gap-2.5 h-9 rounded-lg text-[13.5px] transition-colors ${
-    collapsed ? "justify-center" : "pl-3 pr-2.5"
+  const rowBase = `group relative flex items-center gap-3 h-11 rounded-xl text-[15px] transition-colors ${
+    collapsed ? "justify-center" : "pl-3.5 pr-3"
   }`;
   const idle = t.dark
     ? "text-neutral-400 hover:text-white hover:bg-white/[0.04]"
@@ -127,17 +127,17 @@ export default function Sidebar({ onOpenActivation }) {
             {isActive && (
               <span
                 aria-hidden="true"
-                className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-blue-600 dark:bg-blue-500"
+                className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-blue-600 dark:bg-blue-500"
               />
             )}
             <Icon
-              className={`w-[17px] h-[17px] shrink-0 ${isActive ? "text-blue-600 dark:text-blue-400" : ""}`}
-              strokeWidth={isActive ? 2.3 : 1.9}
+              className={`w-[19px] h-[19px] shrink-0 ${isActive ? "text-blue-600 dark:text-blue-400" : ""}`}
+              strokeWidth={isActive ? 2.2 : 1.9}
             />
             {!collapsed && <span className="truncate">{item.label}</span>}
             {item.locked && (
               <Lock
-                className={`w-3 h-3 shrink-0 ${collapsed ? "" : "ml-auto"} ${t.textMuted}`}
+                className={`w-4 h-4 shrink-0 ${collapsed ? "" : "ml-auto"} ${t.textMuted}`}
                 strokeWidth={2.4}
                 aria-label="on a plan"
               />
@@ -151,34 +151,34 @@ export default function Sidebar({ onOpenActivation }) {
   return (
     <aside
       className={`shrink-0 hidden md:flex flex-col h-screen sticky top-0 transition-all duration-200 ${
-        collapsed ? "w-[64px]" : "w-[216px]"
+        collapsed ? "w-[76px]" : "w-[252px]"
       } ${t.sidebarBg}`}
     >
       {/* The shop, once, at the top -- its own logo if it has set one. */}
-      <div className={`flex items-center gap-2.5 h-[52px] shrink-0 ${collapsed ? "justify-center" : "px-3"}`}>
-        <ShopMark size={26} fallback="brand" rounded="rounded-md" className="w-[26px] h-[26px] shrink-0" />
+      <div className={`flex items-center gap-2.5 h-16 shrink-0 ${collapsed ? "justify-center" : "px-3.5"}`}>
+        <ShopMark size={32} fallback="brand" rounded="rounded-lg" className="w-8 h-8 shrink-0" />
         {!collapsed && (
           <div className="min-w-0">
-            <div className={`text-[13.5px] font-semibold leading-none truncate ${t.textPrimary}`}>
+            <div className={`text-[15.5px] font-semibold leading-none truncate ${t.textPrimary}`}>
               {settings.shopName}
             </div>
             {settings.tagline && (
-              <div className={`text-[10.5px] leading-none truncate mt-1 ${t.textMuted}`}>{settings.tagline}</div>
+              <div className={`text-[11.5px] leading-none truncate mt-1.5 ${t.textMuted}`}>{settings.tagline}</div>
             )}
           </div>
         )}
       </div>
 
-      <div data-tour="sidebar-nav" className="flex-1 min-h-0 overflow-y-auto px-2 pt-1.5 pb-2">
+      <div data-tour="sidebar-nav" className="flex-1 min-h-0 overflow-y-auto px-2.5 pt-2 pb-2">
         {groups.map((group, i) => (
           <div key={group.label} className={i === 0 ? "" : "mt-4"}>
             {!collapsed && (
-              <div className={`px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] ${t.textMuted}`}>
+              <div className={`px-3.5 pb-2 pt-0.5 text-[11.5px] font-semibold uppercase tracking-[0.09em] ${t.textMuted}`}>
                 {group.label}
               </div>
             )}
-            {collapsed && i > 0 && <div className={`mx-auto w-5 border-t mb-2 ${hair}`} />}
-            <nav className="flex flex-col gap-px">
+            {collapsed && i > 0 && <div className={`mx-auto w-6 border-t mb-2.5 ${hair}`} />}
+            <nav className="flex flex-col gap-0.5">
               {group.items.map((item) => (
                 <Row key={item.to} item={item} />
               ))}
@@ -187,7 +187,7 @@ export default function Sidebar({ onOpenActivation }) {
         ))}
       </div>
 
-      <div className={`border-t px-2 py-2 flex flex-col gap-px shrink-0 ${hair}`}>
+      <div className={`border-t px-2.5 py-2.5 flex flex-col gap-0.5 shrink-0 ${hair}`}>
         {settingsItem && <Row item={settingsItem} />}
         {/* The extras open as a sheet. They used to expand in place, which
             made the menu taller than a small phone could show -- and worse in
@@ -199,12 +199,12 @@ export default function Sidebar({ onOpenActivation }) {
           title={collapsed ? "More" : undefined}
           className={`${rowBase} ${idle}`}
         >
-          <MoreHorizontal className="w-[17px] h-[17px] shrink-0" strokeWidth={1.9} />
+          <MoreHorizontal className="w-[19px] h-[19px] shrink-0" strokeWidth={1.9} />
           {!collapsed && "More"}
           {unseenUpdate && (
-            <span className={`flex w-1.5 h-1.5 ${collapsed ? "absolute top-1.5 right-3" : "ml-auto"}`}>
+            <span className={`flex w-2 h-2 ${collapsed ? "absolute top-2 right-3.5" : "ml-auto"}`}>
               <span className="absolute inset-0 rounded-full bg-sky-400 animate-ping" />
-              <span className="relative w-1.5 h-1.5 rounded-full bg-sky-500" />
+              <span className="relative w-2 h-2 rounded-full bg-sky-500" />
             </span>
           )}
         </button>
@@ -225,14 +225,14 @@ export default function Sidebar({ onOpenActivation }) {
           className={`${rowBase} ${idle}`}
         >
           <ShieldCheck
-            className={`w-[17px] h-[17px] shrink-0 ${onFree ? "text-blue-600 dark:text-blue-400" : ""}`}
+            className={`w-[19px] h-[19px] shrink-0 ${onFree ? "text-blue-600 dark:text-blue-400" : ""}`}
             strokeWidth={1.9}
           />
           {!collapsed &&
             (onFree ? (
               <>
                 <span className="truncate">Free plan</span>
-                <span className="ml-auto text-[11px] font-semibold text-blue-600 dark:text-blue-400">Upgrade</span>
+                <span className="ml-auto text-[12.5px] font-semibold text-blue-600 dark:text-blue-400">Upgrade</span>
               </>
             ) : (
               <span className="truncate">{tierLabel(tier)}</span>
@@ -240,10 +240,10 @@ export default function Sidebar({ onOpenActivation }) {
         </button>
       </div>
 
-      <div className={`border-t px-2 py-2 shrink-0 ${hair}`}>
-        <div className={`flex items-center gap-2.5 ${collapsed ? "flex-col gap-2" : "px-1"}`}>
+      <div className={`border-t px-2.5 py-3 shrink-0 ${hair}`}>
+        <div className={`flex items-center gap-3 ${collapsed ? "flex-col gap-2" : "px-1"}`}>
           <div
-            className={`w-7 h-7 rounded-full flex items-center justify-center font-semibold text-[11px] shrink-0 ${
+            className={`w-9 h-9 rounded-full flex items-center justify-center font-semibold text-[13px] shrink-0 ${
               t.dark ? "bg-white/10 text-white" : "bg-neutral-900/[0.07] text-neutral-700"
             }`}
           >
@@ -251,8 +251,8 @@ export default function Sidebar({ onOpenActivation }) {
           </div>
           {!collapsed && (
             <div className="text-left min-w-0 flex-1">
-              <div className={`text-[12.5px] font-medium leading-none truncate ${t.textPrimary}`}>{user?.name}</div>
-              <div className={`text-[10.5px] leading-none mt-1 truncate ${t.textMuted}`}>{user?.role}</div>
+              <div className={`text-[14px] font-semibold leading-none truncate ${t.textPrimary}`}>{user?.name}</div>
+              <div className={`text-[12px] leading-none mt-1.5 truncate ${t.textMuted}`}>{user?.role}</div>
             </div>
           )}
           {/* Not on a phone -- at any width.
@@ -275,14 +275,14 @@ export default function Sidebar({ onOpenActivation }) {
                 title="Switch user"
                 className={`p-1.5 rounded-md ${t.textMuted} ${t.dark ? "hover:bg-white/5" : "hover:bg-black/5"}`}
               >
-                <Users className="w-[15px] h-[15px]" />
+                <Users className="w-[17px] h-[17px]" />
               </button>
               <button
                 onClick={handlePowerOff}
                 title="Power off"
                 className={`p-1.5 rounded-md text-red-500 ${t.dark ? "hover:bg-white/5" : "hover:bg-black/5"}`}
               >
-                <Power className="w-[15px] h-[15px]" />
+                <Power className="w-[17px] h-[17px]" />
               </button>
             </div>
           )}
@@ -296,11 +296,11 @@ export default function Sidebar({ onOpenActivation }) {
         onClick={toggleCollapsed}
         aria-label={collapsed ? "Widen the sidebar" : "Narrow the sidebar"}
         title={collapsed ? "Widen the sidebar" : "Narrow the sidebar"}
-        className={`border-t h-8 shrink-0 flex items-center gap-2 text-[11px] ${hair} ${
-          collapsed ? "justify-center" : "px-3.5"
+        className={`border-t h-10 shrink-0 flex items-center gap-2 text-[12.5px] ${hair} ${
+          collapsed ? "justify-center" : "px-4"
         } ${t.textMuted} ${t.dark ? "hover:bg-white/[0.04]" : "hover:bg-black/[0.03]"}`}
       >
-        {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+        {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         {!collapsed && "Narrow"}
       </button>
     </aside>

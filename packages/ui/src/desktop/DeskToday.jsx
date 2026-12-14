@@ -184,24 +184,24 @@ export default function DeskToday({
         style={{ background: ACCENT }}
       >
         <div className="min-w-0 mr-auto">
-          <div className="text-[11px] font-semibold tracking-[0.16em] uppercase text-white/70">{today}</div>
+          <div className="text-[12px] font-semibold tracking-[0.16em] uppercase text-white/70">{today}</div>
           <h1 className="text-[24px] font-bold tracking-[-0.02em] mt-0.5">
             {greeting}{userName ? `, ${userName}` : ""}
           </h1>
-          <p className="text-[14px] text-white/85 mt-0.5">{line}</p>
+          <p className="text-[15px] text-white/85 mt-0.5">{line}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => onGo("/sales?new=1")}
-            className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-white text-[#1D4FD8] text-[14px] font-semibold"
+            className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-white text-[#1D4FD8] text-[15px] font-semibold"
           >
             <ShoppingCart className="w-4 h-4" /> New sale
           </button>
           <button
             type="button"
             onClick={() => onGo("/repairs?new=1")}
-            className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-[14px] font-semibold"
+            className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-white/15 hover:bg-white/25 text-white text-[15px] font-semibold"
           >
             <Wrench className="w-4 h-4" /> New {one.toLowerCase()}
           </button>
@@ -248,11 +248,11 @@ export default function DeskToday({
                   aria-hidden="true"
                 />
               </div>
-              <div className={`text-[12px] font-semibold uppercase tracking-[0.07em] ${d.faint}`}>{s.label}</div>
+              <div className={`text-[13px] font-semibold uppercase tracking-[0.07em] ${d.faint}`}>{s.label}</div>
               <div className={`text-[30px] font-bold tabular-nums leading-tight tracking-[-0.02em] truncate ${d.title}`}>
                 {s.value}
               </div>
-              <div className={`text-[13px] mt-0.5 truncate ${d.muted}`}>{s.sub}</div>
+              <div className={`text-[14px] mt-0.5 truncate ${d.muted}`}>{s.sub}</div>
               <div className="mt-3 h-9">
                 {s.spark && <Sparkline data={s.spark} color={s.color} className="w-full h-full" />}
               </div>
@@ -265,7 +265,7 @@ export default function DeskToday({
         <Panel pad="p-0" className="min-h-0 flex flex-col overflow-hidden">
           <div className={`shrink-0 px-5 py-3.5 border-b ${d.hairline}`}>
             <h2 className={`text-[15px] font-bold ${d.title}`}>Waiting on you</h2>
-            <p className={`text-[12.5px] ${d.muted}`}>
+            <p className={`text-[13.5px] ${d.muted}`}>
               {jobs.length ? "Everything the shop is holding up on, in one place." : "Nothing is held up."}
             </p>
           </div>
@@ -277,7 +277,7 @@ export default function DeskToday({
                     <CheckCircle2 className="w-5 h-5" />
                   </span>
                   <div className={`text-[15px] font-semibold ${d.title}`}>Nothing waiting</div>
-                  <p className={`text-[13px] mt-1 ${d.muted}`}>
+                  <p className={`text-[14px] mt-1 ${d.muted}`}>
                     No unpaid sales, nothing stuck on parts, nothing to reorder.
                   </p>
                 </div>
@@ -300,8 +300,8 @@ export default function DeskToday({
                       <Icon className="w-[17px] h-[17px]" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block text-[14px] font-semibold ${d.title}`}>{j.what}</span>
-                      <span className={`block text-[12.5px] ${d.muted}`}>{j.hint}</span>
+                      <span className={`block text-[15px] font-semibold ${d.title}`}>{j.what}</span>
+                      <span className={`block text-[13.5px] ${d.muted}`}>{j.hint}</span>
                     </span>
                     <ChevronRight className={`w-4 h-4 shrink-0 ${d.faint}`} />
                   </button>
@@ -315,7 +315,7 @@ export default function DeskToday({
           <div className={`shrink-0 px-5 py-3.5 border-b ${d.hairline} flex items-center justify-between gap-3`}>
             <div>
               <h2 className={`text-[15px] font-bold ${d.title}`}>As it happened</h2>
-              <p className={`text-[12.5px] ${d.muted}`}>Sales and {many.toLowerCase()}, newest first.</p>
+              <p className={`text-[13.5px] ${d.muted}`}>Sales and {many.toLowerCase()}, newest first.</p>
             </div>
             <Quiet icon={Clock} onClick={() => onGo("/activity")}>Full log</Quiet>
           </div>
@@ -327,7 +327,7 @@ export default function DeskToday({
                     <ShoppingCart className="w-5 h-5" />
                   </span>
                   <div className={`text-[15px] font-semibold ${d.title}`}>Nothing yet</div>
-                  <p className={`text-[13px] mt-1 ${d.muted}`}>Sales and jobs show up here as they are rung up.</p>
+                  <p className={`text-[14px] mt-1 ${d.muted}`}>Sales and jobs show up here as they are rung up.</p>
                 </div>
               </div>
             ) : (
@@ -340,15 +340,15 @@ export default function DeskToday({
                 >
                   <Tag tone={f.kind === "Sale" ? "info" : "plain"}>{f.kind}</Tag>
                   <span className="min-w-0 flex-1">
-                    <span className={`block text-[13.5px] font-semibold truncate ${d.title}`}>{f.title}</span>
-                    <span className={`block text-[12px] truncate ${d.muted}`}>{f.sub}</span>
+                    <span className={`block text-[14.5px] font-semibold truncate ${d.title}`}>{f.title}</span>
+                    <span className={`block text-[13px] truncate ${d.muted}`}>{f.sub}</span>
                   </span>
                   {f.flag && <Tag tone={f.flag === "ready" ? "good" : "warn"}>{f.flag}</Tag>}
                   <span className="shrink-0 text-right">
-                    <span className={`block text-[13.5px] font-semibold tabular-nums ${d.title}`}>
+                    <span className={`block text-[14.5px] font-semibold tabular-nums ${d.title}`}>
                       {f.amount ? fmt(f.amount) : "—"}
                     </span>
-                    <span className={`block text-[11.5px] tabular-nums ${d.faint}`}>{clock(f.at)}</span>
+                    <span className={`block text-[12.5px] tabular-nums ${d.faint}`}>{clock(f.at)}</span>
                   </span>
                 </button>
               ))

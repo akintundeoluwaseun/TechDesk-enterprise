@@ -38,7 +38,7 @@ const axisMoney = (symbol) => (n) => {
 function Table({ columns, rows, empty }) {
   const d = useDeskTokens();
   if (!rows.length) {
-    return <p className={`text-[13.5px] py-3 ${d.muted}`}>{empty}</p>;
+    return <p className={`text-[14.5px] py-3 ${d.muted}`}>{empty}</p>;
   }
   return (
     <table className="w-full border-collapse">
@@ -48,7 +48,7 @@ function Table({ columns, rows, empty }) {
             <th
               key={c.key}
               scope="col"
-              className={`text-[11px] font-semibold uppercase tracking-[0.08em] pb-2 border-b ${d.hairline} ${d.faint} ${
+              className={`text-[12px] font-semibold uppercase tracking-[0.08em] pb-2 border-b ${d.hairline} ${d.faint} ${
                 c.align === "right" ? "text-right" : "text-left"
               }`}
             >
@@ -66,7 +66,7 @@ function Table({ columns, rows, empty }) {
             {columns.map((c) => (
               <td
                 key={c.key}
-                className={`text-[13.5px] py-2 ${
+                className={`text-[14.5px] py-2 ${
                   c.align === "right" ? "text-right tabular-nums" : "text-left"
                 } ${c.key === columns[0].key ? `font-medium ${d.title}` : d.body}`}
               >
@@ -148,10 +148,10 @@ export default function DeskReports({ report, period, onPeriod, onPdf, onCsv }) 
             <div className="flex items-baseline justify-between gap-3 mb-3">
               <h2 className={`text-[15px] font-bold ${d.title}`}>What came in, day by day</h2>
               <div className="flex items-center gap-4">
-                <span className={`flex items-center gap-1.5 text-[12px] ${d.muted}`}>
+                <span className={`flex items-center gap-1.5 text-[13px] ${d.muted}`}>
                   <span className="w-2 h-2 rounded-full" style={{ background: "#2E6BFF" }} /> Sales
                 </span>
-                <span className={`flex items-center gap-1.5 text-[12px] ${d.muted}`}>
+                <span className={`flex items-center gap-1.5 text-[13px] ${d.muted}`}>
                   <span className="w-2 h-2 rounded-full bg-neutral-400" /> Repairs
                 </span>
               </div>

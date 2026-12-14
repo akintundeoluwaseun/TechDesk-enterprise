@@ -185,7 +185,7 @@ export default function DeskCustomers({
                 value={sort}
                 aria-label="Sort"
                 onChange={(e) => setSort(e.target.value)}
-                className={`h-7 rounded-full pl-2.5 pr-7 text-[12px] font-medium outline-none ${d.field} ${d.body}`}
+                className={`h-8 rounded-full pl-3 pr-7 text-[13px] font-medium outline-none ${d.field} ${d.body}`}
               >
                 {canSeeMoney && <option value="spent">Spent the most</option>}
                 <option value="owed">Owes the most</option>
@@ -195,7 +195,7 @@ export default function DeskCustomers({
             </div>
           }
           footer={
-            <div className={`flex items-center justify-between text-[12px] ${d.muted}`}>
+            <div className={`flex items-center justify-between text-[13px] ${d.muted}`}>
               <span>Arrow keys walk the book</span>
               {shownOwed > 0 && canSeeMoney && (
                 <span className="tabular-nums font-semibold text-amber-500">{fmt(shownOwed)} owed</span>
@@ -260,7 +260,7 @@ export default function DeskCustomers({
             }
             footer={
               <div className="flex items-baseline justify-between">
-                <span className={`text-[13px] ${d.muted}`}>
+                <span className={`text-[14px] ${d.muted}`}>
                   {row(open).owed > 0 ? "Still owes" : canSeeMoney ? "Spent with you" : "Visits"}
                 </span>
                 <span className={`text-[24px] font-bold tabular-nums tracking-[-0.02em] ${
@@ -299,10 +299,10 @@ export default function DeskCustomers({
                 this used to mean searching their name on two other
                 pages and reading the two lists side by side. */}
             <DetailSection title="Everything with their name on it" right={
-              <span className={`text-[11px] tabular-nums ${d.faint}`}>{history.length}</span>
+              <span className={`text-[12px] tabular-nums ${d.faint}`}>{history.length}</span>
             }>
               {history.length === 0 ? (
-                <p className={`text-[13.5px] ${d.muted}`}>
+                <p className={`text-[14.5px] ${d.muted}`}>
                   Nothing yet. Sales and repairs booked under this name appear here.
                 </p>
               ) : (
@@ -314,17 +314,17 @@ export default function DeskCustomers({
                     >
                       <Tag tone={h.kind === "Sale" ? "info" : "plain"} className="mt-0.5">{h.kind}</Tag>
                       <div className="min-w-0 flex-1">
-                        <div className={`text-[13.5px] truncate ${d.body}`}>{h.what}</div>
-                        <div className={`text-[11.5px] ${d.faint}`}>
+                        <div className={`text-[14.5px] truncate ${d.body}`}>{h.what}</div>
+                        <div className={`text-[12.5px] ${d.faint}`}>
                           {new Date(h.at).toLocaleDateString(undefined, {
                             day: "numeric", month: "short", year: "numeric",
                           })}
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <div className={`text-[13.5px] font-semibold tabular-nums ${d.title}`}>{fmt(h.total)}</div>
+                        <div className={`text-[14.5px] font-semibold tabular-nums ${d.title}`}>{fmt(h.total)}</div>
                         {h.owed > 0 && (
-                          <div className="text-[11.5px] tabular-nums text-amber-500">{fmt(h.owed)} owed</div>
+                          <div className="text-[12.5px] tabular-nums text-amber-500">{fmt(h.owed)} owed</div>
                         )}
                       </div>
                     </div>
