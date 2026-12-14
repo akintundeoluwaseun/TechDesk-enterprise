@@ -44,7 +44,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # ubuntu-24.04, not ubuntu-latest: GitHub rolled ubuntu-latest to
+        # 26.04 in late 2026, and its rpmbuild (4.20) rejects the spec file
+        # fpm 1.9.3 writes, so electron-builder's .rpm step dies and takes
+        # the whole Linux job -- AppImage, .deb and latest-linux.yml -- with
+        # it. That is how v4.17.0 shipped with no Fedora package. Pinned
+        # until electron-builder ships an fpm that 4.20 accepts.
+        os: [windows-latest, macos-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
