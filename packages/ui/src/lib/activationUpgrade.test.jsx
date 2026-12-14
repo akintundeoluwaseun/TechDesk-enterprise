@@ -37,6 +37,21 @@ vi.mock("./activationTable", () => ({
       : [],
 }));
 
+// No server. These tests are the device's own table doing the work, which
+// is what a shop with no internet gets -- and what every shop gets for the
+// first code its PIN is ever sold, because that one ships inside the app.
+//
+// Without this they called the real one. It answered "too many wrong codes
+// today" (its guessing throttle, counted per PIN, and this PIN had been
+// hammered by every previous run), verifyCode stopped there, and sixteen
+// tests failed on an answer that had nothing to do with the code typed.
+// A unit test that reaches a production server is not testing this file.
+vi.mock("@techdesk/core", async (orig) => {
+  const real = await orig();
+  const offline = async () => ({ ok: false, error: "offline", message: null });
+  return { ...real, checkout: { ...real.checkout, redeemPinCode: offline, redeemPlanCode: offline, redeemOneTimeCode: offline, licenceStatus: offline } };
+});
+
 const { LicenseProvider, useLicense } = await import("./LicenseContext");
 const { setCurrentTier, currentTier, FREE_TIER } = await import("./tier");
 

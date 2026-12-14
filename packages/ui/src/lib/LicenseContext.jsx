@@ -973,10 +973,21 @@ export function LicenseProvider({ children }) {
     // answered.
     const first = await checkout.redeemPinCode(clean, pin, businessCode);
     if (first?.ok) return fromServer(first);
-    if (first?.error === "needs_business" || first?.error === "too_many") {
+    if (first?.error === "needs_business") {
+      // A server rule this device cannot check for itself: Enterprise is
+      // sold as an upgrade, so the shop has to show the Business code it
+      // already paid for. There is nothing in the table that answers this.
       return { ok: false, applied: false, tier: null, message: first.message };
     }
-    const heard = first?.error !== "offline" && first?.error !== "server";
+    // "Too many wrong codes today" is the server's guessing throttle, and it
+    // is counted per PIN -- which means a shop can be locked out of its own
+    // code by its own typing, or by a stranger's. It must not be: the first
+    // code a PIN is ever sold ships inside this app and can be checked right
+    // here, with no server and no counter involved. So a throttled answer
+    // falls through to the device's own table exactly like no answer at all,
+    // and is only passed on if the table does not know the code either.
+    const throttled = first?.error === "too_many";
+    const heard = !throttled && first?.error !== "offline" && first?.error !== "server";
 
     let matched = null;
     for (const { tier: candidate, hash } of await hashesAt(licenseIndex)) {

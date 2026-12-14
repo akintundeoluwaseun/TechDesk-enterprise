@@ -14,17 +14,17 @@
   --sunk: 250 250 250;      /* neutral-50  */
   --side: 255 255 255;      /* white       */
   --line: 229 229 229;      /* neutral-200 */
-  --ink: 23 23 23;          /* neutral-900 */
+  --ink: 34 38 47;          /* neutral-900 */
   --ink-soft: 64 64 64;     /* neutral-700 */
   --ink-faint: 115 115 115; /* neutral-500 */
 }
 :root.dark {
   color-scheme: dark;
-  --ground: 10 10 10;       /* neutral-950 */
-  --card: 23 23 23;         /* neutral-900 */
-  --sunk: 38 38 38;         /* neutral-800 */
-  --side: 23 23 23;         /* neutral-900 */
-  --line: 38 38 38;         /* neutral-800 */
+  --ground: 26 29 36;       /* neutral-950 */
+  --card: 34 38 47;         /* neutral-900 */
+  --sunk: 46 51 62;         /* neutral-800 */
+  --side: 34 38 47;         /* neutral-900 */
+  --line: 46 51 62;         /* neutral-800 */
   --ink: 255 255 255;
   --ink-soft: 212 212 212;  /* neutral-300 */
   --ink-faint: 163 163 163; /* neutral-400 */
