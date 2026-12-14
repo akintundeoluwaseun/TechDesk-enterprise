@@ -107,21 +107,37 @@ export default function DeskHeader() {
     signOut();
   }
 
+  // Three grey circles at the end of the bar read as three unrelated buttons
+  // someone had dropped there. They are tools: one shape, flat, with the
+  // hover doing the work a filled circle used to do.
+  const iconBtn = `w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+    t.dark ? "hover:bg-white/[0.06]" : "hover:bg-black/[0.05]"
+  }`;
+  const hair = t.dark ? "bg-white/[0.09]" : "bg-black/[0.09]";
+
   return (
     <header
-      className={`hidden md:flex sticky top-0 z-30 items-center gap-3 px-6 lg:px-8 h-16 border-b backdrop-blur-xl ${
+      className={`hidden md:flex sticky top-0 z-30 items-center gap-1 px-4 lg:px-6 h-[52px] border-b backdrop-blur-xl ${
         t.dark ? "border-white/[0.07] bg-neutral-950/70" : "border-black/[0.06] bg-white/60"
       }`}
     >
-        <div className="relative min-w-0 flex-1 max-w-[420px]">
-          <div className={`flex items-center gap-2.5 h-10 rounded-full px-4 ${t.cardBg}`}>
-            <Search className={`w-4 h-4 ${t.textMuted}`} />
+        {/* A 420px pill floating in an empty bar read as a form someone had
+            left open. It is a field at the end of a row of tools now: the
+            same height as the buttons beside it, and only as wide as a thing
+            you type two words into. */}
+        <div className="relative min-w-0 flex-1 max-w-[300px]">
+          <div
+            className={`flex items-center gap-2 h-8 rounded-lg px-2.5 border transition-colors focus-within:border-blue-500 ${
+              t.dark ? "border-white/[0.09] bg-white/[0.03]" : "border-black/[0.09] bg-black/[0.02]"
+            }`}
+          >
+            <Search className={`w-[15px] h-[15px] shrink-0 ${t.textMuted}`} />
             <input
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search anything..."
-              className="bg-transparent outline-none text-sm flex-1 min-w-0"
+              className="bg-transparent outline-none text-[13px] flex-1 min-w-0"
             />
             {query ? (
               <button onClick={() => setQuery("")} className={t.textMuted}>
@@ -130,9 +146,7 @@ export default function DeskHeader() {
             ) : (
               <span
                 title={`Press ${MOD_KEY_LABEL}+K to search`}
-                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap ${
-                  t.dark ? "bg-black/20 text-neutral-300" : "bg-black/5 text-neutral-500"
-                }`}
+                className={`text-[10px] font-medium tracking-wide whitespace-nowrap ${t.textMuted}`}
               >
                 {MOD_KEY_LABEL}+K
               </span>
@@ -162,8 +176,8 @@ export default function DeskHeader() {
 
         <div className="ml-auto" aria-hidden="true" />
 
-        <button onClick={toggleDark} aria-label="Switch light and dark" className={`w-10 h-10 rounded-full flex items-center justify-center ${t.cardBg}`}>
-          <Sun className={`w-[18px] h-[18px] ${t.textSecondary}`} />
+        <button onClick={toggleDark} aria-label="Switch light and dark" className={iconBtn}>
+          <Sun className={`w-[17px] h-[17px] ${t.textSecondary}`} />
         </button>
 
         {isAdmin && (
@@ -173,10 +187,10 @@ export default function DeskHeader() {
               setNotifOpen((o) => !o);
               setMenuOpen(false);
             }}
-            className={`relative w-10 h-10 rounded-full flex items-center justify-center ${t.cardBg}`}
+            className={`relative ${iconBtn}`}
           >
-            <Bell className={`w-[18px] h-[18px] ${t.textSecondary}`} />
-            {hasAlerts && <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-blue-500" />}
+            <Bell className={`w-[17px] h-[17px] ${t.textSecondary}`} />
+            {hasAlerts && <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-blue-500" />}
           </button>
           {notifOpen && (
             <div className={`absolute right-0 top-full mt-2 w-96 rounded-2xl overflow-hidden z-20 shadow-xl ${t.cardBg}`}>
@@ -271,16 +285,20 @@ export default function DeskHeader() {
         </div>
         )}
 
+        <div className={`w-px h-5 mx-1.5 ${hair}`} aria-hidden="true" />
+
         <div className="relative">
           <button
             onClick={() => {
               setMenuOpen((o) => !o);
               setNotifOpen(false);
             }}
-            className={`flex items-center gap-1 rounded-full pl-1 pr-2 py-1 ${t.cardBg}`}
+            className={`flex items-center gap-1 h-8 pl-1 pr-1 rounded-lg transition-colors ${
+              t.dark ? "hover:bg-white/[0.06]" : "hover:bg-black/[0.05]"
+            }`}
           >
-            <ShopMark size={32} />
-            <ChevronDown className={`w-4 h-4 ${t.textMuted}`} />
+            <ShopMark size={24} rounded="rounded-md" className="w-6 h-6" />
+            <ChevronDown className={`w-3.5 h-3.5 ${t.textMuted}`} />
           </button>
           {menuOpen && (
             <div className={`absolute right-0 top-full mt-2 w-52 rounded-xl overflow-hidden z-20 ${t.cardBg}`}>

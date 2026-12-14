@@ -37,8 +37,8 @@ import { useThemeTokens } from "../lib/ThemeContext";
 export const ACCENT = "linear-gradient(150deg, #2E6BFF 0%, #1D4FD8 100%)";
 export const ACCENT_SOLID = "#2E6BFF";
 
-/** The app bar is 64px; a workspace fills what is left of the window. */
-export const HEADER_H = 64;
+/** The app bar is 52px; a workspace fills what is left of the window. */
+export const HEADER_H = 52;
 
 /** The tokens the desktop uses, derived from the shop's light/dark choice. */
 export function useDeskTokens() {
