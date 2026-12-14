@@ -78,7 +78,7 @@ function humanDate(iso) {
     : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
-export default function ActivationModal({ onClose }) {
+export default function ActivationModal({ onClose, start }) {
   const t = useThemeTokens();
   const { pin, tier, boughtTier, unlocks, verifyCode, licence, refreshLicence, grantFromServer } = useLicense();
   const [prices, setPrices] = useState(FALLBACK_PRICES);
@@ -139,7 +139,9 @@ export default function ActivationModal({ onClose }) {
   // The first screen is two buttons: "Pay online" and "I have a code".
   // Each opens its own page: the three things to pay for, or this device's
   // PIN with a box for the code made for it.
-  const [view, setView] = useState("home"); // home | pay | code
+  // home | pay | code. A shop that pressed "I already have a code" lands
+  // on the code box, not on the plans it has just told us it is past.
+  const [view, setView] = useState(start === "code" ? "code" : "home");
 
   // The Play Store build pays through Google Play instead (capacitorBilling):
   // Google's own prices, Google's own payment sheet, checked by the server.

@@ -47,13 +47,37 @@ describe("the upgrade panel", () => {
     expect(screen.getByText(/What the month actually made/)).toBeTruthy();
   });
 
-  it("prices both tiers and both periods", () => {
+  it("quotes no price where the page should have been", () => {
+    // The panel stands where a shop expected its own work. A price list in
+    // that spot, on five different pages, is what made the free tier read as
+    // a product that had been switched off. The prices live one press away,
+    // on the screen whose job is selling a plan.
     show(<UpgradePanel path="/reports" />);
-    expect(screen.getByText("₦5,000")).toBeTruthy();
-    expect(screen.getByText("₦40,000")).toBeTruthy();
-    expect(screen.getByText("₦7,000")).toBeTruthy();
-    expect(screen.getByText("₦70,000")).toBeTruthy();
-    expect(screen.getByText("0807 691 1614")).toBeTruthy();
+    expect(screen.queryByText("₦5,000")).toBeNull();
+    expect(screen.queryByText("₦40,000")).toBeNull();
+    expect(screen.queryByText("0807 691 1614")).toBeNull();
+    expect(screen.getByRole("button", { name: /Open Reports/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /already have a code/i })).toBeTruthy();
+  });
+
+  it("counts the shop's own book back to it, on every gated page", () => {
+    // Saying "nothing has been taken" is a promise. Showing them four
+    // numbers out of their own storage is evidence, and it means the page
+    // has something true on it instead of an acre of grey.
+    // Not /customers: the strip's "Customers" label and that page's own
+    // heading are the same word, which is a test artefact, not a bug.
+    show(<UpgradePanel path="/reports" />);
+    expect(screen.getByText("Already on this device")).toBeTruthy();
+    for (const label of ["Sales", "Repairs", "Customers", "Items"]) {
+      expect(screen.getByText(label)).toBeTruthy();
+    }
+  });
+
+  it("names the page and says what it would do, not that it is locked", () => {
+    show(<UpgradePanel path="/inventory" />);
+    expect(screen.getByRole("heading", { name: "Stock" })).toBeTruthy();
+    expect(screen.getByText("What a plan opens here")).toBeTruthy();
+    expect(screen.getByText(/A reorder list built from what actually sells/)).toBeTruthy();
   });
 
   it("says plainly that nothing has been taken away", () => {
@@ -69,8 +93,10 @@ describe("the upgrade panel", () => {
     show(<UpgradePanel path="/reports" />);
     expect(screen.queryByText("₦5,000")).toBeNull();
     expect(screen.queryByText("0807 691 1614")).toBeNull();
-    // The pitch is still there; only the price and the number go.
+    // The pitch is still there; only the price and the number go. On Play
+    // there is no code to type either -- the store does the selling.
     expect(screen.getByText(/What the month actually made/)).toBeTruthy();
+    expect(screen.queryByText(/already have a code/i)).toBeNull();
   });
 });
 
@@ -79,6 +105,21 @@ describe("the lock screen", () => {
     show(<LockScreen />);
     expect(screen.getByText("Your 7 days are up")).toBeTruthy();
     expect(screen.getByText(/nothing has been deleted/)).toBeTruthy();
+  });
+
+  it("keeps the price list, because here the screen is the whole app", () => {
+    // The one place a price belongs: a desktop whose trial is spent has
+    // nowhere else to look, and no counter left to work on.
+    show(<LockScreen />);
+    expect(screen.getByText("₦5,000")).toBeTruthy();
+    expect(screen.getByText("₦70,000")).toBeTruthy();
+    expect(screen.getByText("0807 691 1614")).toBeTruthy();
+  });
+
+  it("puts the backup behind a button, not a mention", () => {
+    show(<LockScreen />);
+    const out = screen.getByRole("link", { name: /Back up everything/ });
+    expect(out.getAttribute("href")).toBe("#/settings?tab=device");
   });
 
   it("shows the PIN, and says Settings is still open", () => {

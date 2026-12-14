@@ -109,7 +109,8 @@ function Shell() {
   const t = useThemeTokens();
   const location = useLocation();
   const { open: helpOpen, dismiss: dismissHelp } = useHelp();
-  const [showActivation, setShowActivation] = useState(false);
+  // null when closed, otherwise the step to open on: "home" or "code".
+  const [showActivation, setShowActivation] = useState(null);
   // A voice order saved (or undone) behind the page: show it straight away.
   const [voiceTick, setVoiceTick] = useState(0);
   useEffect(() => {
@@ -119,7 +120,7 @@ function Shell() {
   }, []);
   // A locked control anywhere in the app can open this, without every page
   // having to be handed a callback it does not otherwise care about.
-  useEffect(() => onOpenUpgrade(() => setShowActivation(true)), []);
+  useEffect(() => onOpenUpgrade(() => setShowActivation("home")), []);
   const [mergeEditions, dismissMerge] = useFirstRunMergePrompt();
   const [touring, setTouring] = useState(() => isTourPending());
   // Once per update, then from the menu whenever they like.
@@ -178,7 +179,29 @@ function Shell() {
   }, [user]);
   // Activate, from the upgrade panel, the lock screen or the banner -- all of
   // which render inside the router, where this modal's state is not in scope.
-  useEffect(() => onOpenActivation(() => setShowActivation(true)), []);
+  useEffect(() => onOpenActivation((view) => setShowActivation(view || "home")), []);
+
+  // Where an unpaid shop lands when it opens the app.
+  //
+  // Today is on a plan, so a free shop used to be shown the locked screen
+  // before it was shown its own counter -- every morning, first thing, as
+  // the app's opening statement. It now opens on the first page the shop can
+  // actually work on. The Today tab is still there, still says what it does
+  // and still sells itself when they press it; they just no longer have to
+  // walk past a price to get to the till.
+  //
+  // Once per launch, and only from the app's own starting route, so pressing
+  // Today is a navigation like any other and lands where it says it will.
+  const { pageNeedsUpgrade: gated } = useLicense();
+  const landedRef = React.useRef(false);
+  useEffect(() => {
+    if (landedRef.current) return;
+    landedRef.current = true;
+    if (location.pathname !== "/" || !gated("/")) return;
+    const to = ["/sales", "/repairs", "/settings"].find((path) => canAccess(user, path));
+    if (to) navigate(to, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The money chaser opens over everything, from the menu, the brief or the assistant.
   const [chaser, setChaser] = useState(null); // null | {focus}
@@ -265,10 +288,10 @@ function Shell() {
   return (
     <div className={`min-h-screen w-full flex ${t.bg}`}>
       <AmbientGlow dark={t.dark} />
-      <Sidebar onOpenActivation={() => setShowActivation(true)} />
+      <Sidebar onOpenActivation={() => setShowActivation("home")} />
       <MobileNav />
       <div className="flex-1 relative pb-28 md:pb-0 min-w-0">
-        <MobileAppBar onOpenActivation={() => setShowActivation(true)} />
+        <MobileAppBar onOpenActivation={() => setShowActivation("home")} />
         {/* The app's own controls, once, above every page. */}
         <DeskHeader />
         <Suspense fallback={null}>
@@ -293,7 +316,7 @@ function Shell() {
       <VoiceOrder />
       {chaser && canAccess(user, "/sales") && <MoneyChaser focusKey={chaser.focus} onClose={() => setChaser(null)} />}
       {restock && canAccess(user, "/inventory") && <RestockPlanner onClose={() => setRestock(false)} />}
-      {showActivation && <ActivationModal onClose={() => setShowActivation(false)} />}
+      {showActivation && <ActivationModal start={showActivation} onClose={() => setShowActivation(null)} />}
       {mergeEditions.length > 0 ? (
         <DataMergeModal editions={mergeEditions} onClose={dismissMerge} />
       ) : miniTour ? (

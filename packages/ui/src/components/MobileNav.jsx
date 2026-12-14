@@ -77,7 +77,10 @@ export default function MobileNav() {
                       way, and a shop can see what paying would open. */}
                   {locked && (
                     <Lock
-                      className="absolute text-amber-500"
+                      // Grey, not amber. A padlock is a fact about the plan, not a
+                      // warning about the shop -- four amber marks across the
+                      // bar made the app look like something had gone wrong.
+                      className="absolute text-neutral-400 dark:text-neutral-500"
                       style={{ width: 13, height: 13, right: -7, top: -3 }}
                       strokeWidth={2.6}
                       aria-label="on a plan"
