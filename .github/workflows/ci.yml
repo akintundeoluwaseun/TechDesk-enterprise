@@ -16,4 +16,95 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # `npm run build` is the DESKTOP app (-w techdesk). The web build is a
+      # different command, and without it a change that breaks apps/web only
+      # shows up at publish time.
+      - run: npm run build:web
       - run: npm test
+
+  # Does the Android native layer still compile?
+  #
+  # android.yml only fires on an `android-v*` tag, so until now a Capacitor
+  # plugin could be written, reviewed, merged and sat on for weeks with its
+  # Java never once handed to a compiler -- the first build would be the
+  # release build. This job closes that: it runs whenever anything native
+  # changes, and it stops at compileDebugJavaWithJavac rather than assembling
+  # an APK, because the question is "does it build", not "ship it".
+  android-native:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Has anything native changed?
+        id: changed
+        run: |
+          # On a push, compare against the previous commit; on a PR, the base.
+          BASE="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$BASE" ]; then BASE="${{ github.event.before }}"; fi
+          # A new branch or a force-push reports an all-zero base: build then.
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null || true
+          if git diff --name-only "$BASE" HEAD 2>/dev/null \
+               | grep -qE '^(packages/wa-share/|apps/mobile/|package-lock\.json|\.github/workflows/(ci|android)\.yml)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.changed.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        if: steps.changed.outputs.run == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+        if: steps.changed.outputs.run == 'true'
+      - run: npm run build:mobile
+        if: steps.changed.outputs.run == 'true'
+
+      - name: Create the Android project
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile
+        run: npx cap add android
+
+      - name: Every local plugin must be found
+        # The reason this job exists. An `exports` map without a
+        # "./package.json" entry makes Capacitor skip the plugin silently:
+        # the build goes green and the feature is simply absent at runtime.
+        # Fail loudly instead.
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile
+        run: |
+          npx cap ls android | tee /tmp/plugins.txt
+          # A native plugin is a workspace package with its own android/
+          # build.gradle -- not every @techdesk/* dependency, most of which
+          # are plain JavaScript.
+          for g in ../../packages/*/android/build.gradle; do
+            [ -e "$g" ] || continue
+            name=$(node -p "require('$(dirname $(dirname $g))/package.json').name")
+            grep -q "$name" /tmp/plugins.txt \
+              || { echo "::error::Capacitor did not find $name. Its package.json exports probably need a \"./package.json\" entry."; exit 1; }
+            echo "found $name"
+          done
+
+      - name: Point Gradle at the runner's Android SDK
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile
+        run: |
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+
+      - name: Compile the native code
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/android
+        run: ./gradlew --no-daemon compileDebugJavaWithJavac
