@@ -14,9 +14,9 @@ import { visibleSales, salePaymentStatus, saleOwed } from "@techdesk/core";
 import UnpaidReceiptModal from "../components/UnpaidReceiptModal";
 import MobileSales from "../mobile/MobileSales";
 import DeskSales from "../desktop/DeskSales";
-import { generateInvoicePdf } from "../lib/generateInvoicePdf";
+import { generateInvoicePdf, sendInvoiceOnWhatsApp } from "../lib/generateInvoicePdf";
 import { generateThermalReceiptPdf } from "../lib/generateThermalReceipt";
-import { openWhatsApp, saleMessage } from "../lib/share";
+import { saleMessage } from "../lib/share";
 import { LockedButton } from "../components/UpgradeLock";
 import PdfSaveButton from "../components/PdfSaveButton";
 import PrintButton from "../components/PrintButton";
@@ -147,8 +147,12 @@ export default function SalesPage() {
     toast({ title: "Sale deleted", message: sale.invoice, tone: "danger" });
   }
 
+  // Android gets the receipt itself, in the customer's own chat, with one
+  // tap left to send it. Everywhere else -- and on a phone with no WhatsApp
+  // -- it stays the text message it has always been, so nobody loses a way
+  // of sending that worked yesterday.
   function sendWhatsApp(sale) {
-    openWhatsApp(sale.customerPhone, saleMessage(sale, settings));
+    sendInvoiceOnWhatsApp(sale, saleMessage(sale, settings));
   }
 
 

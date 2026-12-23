@@ -6,6 +6,16 @@
 import { buildRepairTicketPdf, buildBlankRepairFormPdf, receiptFilename } from "@techdesk/core";
 import { savePdf, printPdf, freePrintGate } from "./saveFile";
 import { markTicketDownloaded } from "./setupTours";
+import { sendReceiptOnWhatsApp } from "./share";
+
+/** The repair ticket, in the customer's WhatsApp chat. Gated as a print. */
+export function sendRepairTicketOnWhatsApp(repair, message) {
+  return sendReceiptOnWhatsApp(buildRepairTicketPdf(repair), receiptFilename(repair.customerName, repair.ticket), {
+    phone: repair.customerPhone,
+    message,
+    gate: freePrintGate,
+  });
+}
 
 export function generateRepairTicketPdf(repair, { autoOpen = true, print = false } = {}) {
   const doc = buildRepairTicketPdf(repair);

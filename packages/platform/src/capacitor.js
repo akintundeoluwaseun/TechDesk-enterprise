@@ -18,6 +18,7 @@
 // rules underneath it. See saveFile.
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
+import { WaShare, waJid } from "@techdesk/wa-share";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { blobToBase64 } from "./blob";
 import { folderOf } from "./folder";
@@ -79,6 +80,47 @@ export const capacitorAdapter = {
     });
     await Share.share({ title: filename, url: written.uri });
     return { ok: true, via: "share" };
+  },
+
+  /**
+   * The receipt, in one customer's WhatsApp chat, ready to send.
+   *
+   * Three rungs, each a real outcome rather than an error:
+   *   1. their own chat, with the document attached -- one tap to send;
+   *   2. WhatsApp's contact picker with the document attached, when there
+   *      is no number on file or WhatsApp will not take the chat hint;
+   *   3. the ordinary share sheet, when this phone has no WhatsApp at all.
+   *
+   * It never throws, and a tap on "send receipt" always ends with something
+   * open. Whether the message actually goes is the shop's own press of
+   * WhatsApp's send button -- nothing here sends on their behalf, because
+   * nothing can without the WhatsApp Business API.
+   */
+  async shareToWhatsApp(blob, filename, { phone, message } = {}) {
+    const written = await Filesystem.writeFile({
+      path: filename,
+      data: await blobToBase64(blob),
+      directory: Directory.Cache,
+      recursive: true,
+    });
+
+    try {
+      const sent = await WaShare.sendDocument({
+        path: written.uri,
+        mimeType: "application/pdf",
+        jid: waJid(phone),
+        text: message,
+      });
+      if (sent?.ok) {
+        return { ok: true, via: sent.via === "chat" ? "whatsapp" : "whatsapp-picker", uri: written.uri };
+      }
+    } catch {
+      // The plugin is missing from this build, or the bridge refused. The
+      // file is already written either way, so fall through to the sheet.
+    }
+
+    await Share.share({ title: filename, url: written.uri });
+    return { ok: true, via: "share", uri: written.uri };
   },
 
   async shareFile(blob, filename) {

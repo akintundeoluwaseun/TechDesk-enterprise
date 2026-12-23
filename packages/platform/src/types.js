@@ -21,7 +21,7 @@
  *
  * @typedef {Object} DeliveryResult
  * @property {boolean} ok
- * @property {"download"|"saved"|"share"|"viewer"|"cancelled"} [via]
+ * @property {"download"|"saved"|"share"|"viewer"|"cancelled"|"whatsapp"|"whatsapp-picker"} [via]
  * @property {string} [uri]
  * @property {string} [folder]
  * @property {string} [error]
@@ -45,6 +45,13 @@
  *
  * @property {(url: string) => void} openExternal
  *   Open a link outside the app -- WhatsApp, a web page.
+ *
+ * @property {(blob: Blob, filename: string, to?: {phone?: string, message?: string}) => Promise<DeliveryResult>} [shareToWhatsApp]
+ *   Put the file in one person's WhatsApp chat, ready for them to press
+ *   send. Optional: only the Android shell can do it, and a caller that
+ *   finds it missing -- or gets ok:false back -- falls back to sending the
+ *   receipt as text, which every shell can do. Never throws for "this
+ *   phone has no WhatsApp"; that is an ok:false with a reason.
  *
  * @property {(ask: boolean) => Promise<"granted"|"denied"|"default"|"unsupported">} notifyPermission
  *   Whether system notifications may be shown; asks first when `ask` is set.

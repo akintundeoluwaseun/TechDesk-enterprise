@@ -137,6 +137,49 @@ export function repairMessage(repair, settings = {}) {
  * without WhatsApp Business API approval, and a button that claims to would
  * be lying -- they tap, read it, and press send themselves.
  */
+/**
+ * The receipt itself, in the customer's WhatsApp chat.
+ *
+ * This is what a shop means by "send it on WhatsApp": not a wall of text
+ * that looks like a receipt, the actual document, in that customer's own
+ * thread, with nothing left to do but press send.
+ *
+ * Only Android can do it, so this is written as a chain rather than a
+ * feature: where the document cannot go, the text still does, exactly as
+ * before. A shop that could send a receipt yesterday can send one today --
+ * that rule is worth more than the new behaviour.
+ *
+ * `doc` is a jsPDF document, not a blob, because the free plan's stamp has
+ * to go on the page before it is turned into bytes.
+ *
+ * @returns {Promise<{ok: boolean, via: string}>}
+ */
+export async function sendReceiptOnWhatsApp(doc, filename, { phone, message, gate } = {}) {
+  // The same gate printing uses. Sending the PDF to a customer IS the
+  // phone's version of printing -- Android has no printer, and "Print"
+  // already ends in the share sheet -- so it must not cost a shop anything
+  // printing does not, and must not be a second, stricter allowance.
+  if (typeof gate === "function" && !gate(doc)) return { ok: false, via: "blocked" };
+
+  const shell = platform();
+  if (typeof shell.shareToWhatsApp === "function") {
+    try {
+      const sent = await shell.shareToWhatsApp(doc.output("blob"), filename, {
+        phone: waNumber(phone),
+        message,
+      });
+      if (sent?.ok) return { ok: true, via: sent.via || "share" };
+    } catch {
+      // Fall through. A failure here is a phone without WhatsApp, or a
+      // WhatsApp that changed its mind about the chat hint -- neither is
+      // worth an error message when the text message still works.
+    }
+  }
+
+  openWhatsApp(phone, message);
+  return { ok: true, via: "text" };
+}
+
 export function openWhatsApp(phone, message, country = DEFAULT_COUNTRY) {
   const number = waNumber(phone, country);
   const text = encodeURIComponent(message);

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      Android 11 and newer hide every other app from this one unless it
+      says which it means to talk to. Without this the package lookup
+      below returns "not installed" on a phone that plainly has WhatsApp,
+      and the receipt silently falls back to the share sheet.
+
+      Both are listed because a shop is as likely to run WhatsApp Business
+      as the ordinary one, and many run only Business.
+    -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
+</manifest>

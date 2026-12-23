@@ -11,7 +11,7 @@ import { toast } from "../lib/toast";
 import { requestTour, ticketDownloaded } from "../lib/setupTours";
 import { useAuth } from "../lib/AuthContext";
 import { repairPaymentStatus } from "@techdesk/core";
-import { generateRepairTicketPdf, generateBlankRepairFormPdf } from "../lib/generateRepairPdf";
+import { generateRepairTicketPdf, generateBlankRepairFormPdf, sendRepairTicketOnWhatsApp } from "../lib/generateRepairPdf";
 import { IS_ANDROID_APP } from "../lib/platform";
 
 // What the ticket button does, said accurately for the shell it is in.
@@ -22,7 +22,7 @@ import { IS_ANDROID_APP } from "../lib/platform";
 // a button labelled "Print" that opens a share sheet reads as a bug, so it
 // says what will actually happen.
 const TICKET_ACTION = IS_ANDROID_APP ? "Print or send the ticket" : "Print";
-import { openWhatsApp, repairMessage } from "../lib/share";
+import { repairMessage } from "../lib/share";
 
 const STATUSES = ["received", "in progress", "awaiting parts", "completed", "delivered"];
 const PAYMENTS = ["Unpaid", "Paid", "Partial"];
@@ -93,8 +93,10 @@ export default function RepairsPage() {
     toast({ title: `${labels.ticketSingular} deleted`, message: gone?.ticket, tone: "danger" });
   }
 
+  // The ticket itself, in the customer's chat, on Android; the text
+  // message everywhere else. See sendInvoiceOnWhatsApp.
   function sendWhatsApp(repair) {
-    openWhatsApp(repair.customerPhone, repairMessage(repair, settings));
+    sendRepairTicketOnWhatsApp(repair, repairMessage(repair, settings));
   }
 
 

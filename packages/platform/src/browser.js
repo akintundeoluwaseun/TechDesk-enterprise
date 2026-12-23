@@ -162,6 +162,14 @@ export const browserAdapter = {
     window.open(url, "_blank", "noopener");
   },
 
+  // A browser tab cannot hand a file to WhatsApp: there is no app to hand
+  // it to, and WhatsApp Web takes no attachment from a link. The caller
+  // falls back to the text message, which is what a browser has always
+  // sent.
+  async shareToWhatsApp() {
+    return { ok: false, error: "unsupported" };
+  },
+
   notifyPermission: browserCanNotify,
   notify: browserNotify,
 };

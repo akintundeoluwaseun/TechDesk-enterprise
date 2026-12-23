@@ -1,0 +1,25 @@
+{
+  "name": "@techdesk/wa-share",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hand a receipt to WhatsApp as a real document, in the customer's own chat.",
+  "main": "src/index.js",
+  "module": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "android",
+    "src"
+  ],
+  "capacitor": {
+    "android": {
+      "src": "android"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^8.0.0"
+  }
+}
