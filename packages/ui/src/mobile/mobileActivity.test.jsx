@@ -1,5 +1,5 @@
 import React from "react";
-import { describe, it, expect, afterEach, beforeEach } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ActivityLogsPage from "../pages/ActivityLogsPage";
@@ -36,7 +36,18 @@ function setWidth(phone) {
 
 const hoursAgo = (h) => new Date(Date.now() - h * 3600000).toISOString();
 
+// The clock is frozen at midday, because these fixtures say "2 hours ago"
+// and "30 hours ago" but the test below reads them as Today and Yesterday,
+// and whether that is true depends on the hour the suite happens to run at.
+// 30 hours before 05:41 is two calendar days back, not one, so this file
+// failed every night between midnight and 06:00 and passed every morning.
+// It went red on an ordinary release with nothing committed against it.
+//
+// Midday local, not UTC, so the offsets land on the same calendar days in
+// every timezone a runner might be set to.
 beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.setSystemTime(new Date(2026, 5, 15, 12, 0, 0));
   localStorage.setItem(
     "techdesk_activity",
     JSON.stringify([
@@ -48,6 +59,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   setWidth(false);
   localStorage.clear();
 });
