@@ -329,7 +329,7 @@ function Shell() {
           onFinish={finishMiniTour}
         />
       ) : touring ? (
-        !showActivation && <GuidedTour onFinish={finishTour} />
+        !showActivation && <GuidedTour onFinish={finishTour} canOpen={(path) => !gated(path)} />
       ) : whatsNew ? (
         <WhatsNewModal onClose={closeWhatsNew} />
       ) : announcement ? (

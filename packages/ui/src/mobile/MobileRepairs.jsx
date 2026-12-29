@@ -133,7 +133,7 @@ export default function MobileRepairs({
                     ? "Book in a job and TechDesk makes the ticket, keeps the fault and price, and tells you when it has sat too long."
                     : "Book one in and it lands here."
               }
-              action={!query && repairs.length === 0 ? { label: "Book one in", onClick: onNew } : undefined}
+              action={!query && repairs.length === 0 ? { label: "Book one in", onClick: onNew, tour: "new-repair-mobile" } : undefined}
             />
           ) : (
             shown.map((r) => {

@@ -38,6 +38,7 @@ export default function MobileNav() {
 
   return (
     <nav
+      data-tour="nav-phone"
       className={`md:hidden fixed inset-x-4 z-40 flex items-stretch gap-1 p-2 rounded-[26px] ${m.floating}`}
       style={{
         bottom: "calc(18px + env(safe-area-inset-bottom))",

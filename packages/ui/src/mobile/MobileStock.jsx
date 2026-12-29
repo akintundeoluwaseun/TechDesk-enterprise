@@ -131,7 +131,7 @@ export default function MobileStock({ products, onNew, onEdit, onDelete, canSeeV
                     ? "Add what you sell, with the price and how many you have. Every sale takes from it by itself."
                     : "Add what you sell and it lands here."
               }
-              action={!query && products.length === 0 ? { label: "Add your first product", onClick: onNew } : undefined}
+              action={!query && products.length === 0 ? { label: "Add your first product", onClick: onNew, tour: "new-product-mobile" } : undefined}
             />
           ) : (
             shown.map((p, i) => (

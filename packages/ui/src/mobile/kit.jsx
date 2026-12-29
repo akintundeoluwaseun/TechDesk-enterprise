@@ -287,6 +287,14 @@ export function Empty({ icon: Icon, title, hint, action }) {
         <button
           type="button"
           onClick={action.onClick}
+          // The same tour target as the BottomAction further down the
+          // screen. Only one of the two is ever on the page -- the floating
+          // button appears once there is something in the list -- and the
+          // tour runs on a brand-new shop, when the list is empty and this
+          // is the only "new sale" button there is. Without the tag the
+          // tour was pointing at an element that does not exist yet on the
+          // one run it ever gets.
+          data-tour={action.tour}
           style={{ minHeight: TAP, background: ACCENT, boxShadow: ACCENT_SHADOW }}
           className="mt-5 inline-flex items-center justify-center px-5 rounded-2xl text-white text-[15px] font-semibold active:scale-[0.98] transition"
         >

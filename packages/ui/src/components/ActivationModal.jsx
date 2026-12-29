@@ -699,7 +699,20 @@ export default function ActivationModal({ onClose, start }) {
   }
 
   return (
-    <div className="td-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-6 overflow-y-auto">
+    <div
+      // Tapping the dark area closes this. Every other sheet on the phone
+      // already did (MoreSheet, MobileMenu, MobileNotices, the signature
+      // pad); this one did not, so the dim looked the same but behaved
+      // differently, and the only ways out were the X and the Back arrow
+      // INSIDE the panel. With a second thing open over it that reads as
+      // being stuck behind two layers with nothing to tap. e.target ===
+      // e.currentTarget so a tap that began on the panel does not count.
+      // Closes the whole thing rather than stepping back a view: the dark
+      // area is the page showing through, so a tap on it means "back to
+      // the page", not "back one screen".
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className="td-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-6 overflow-y-auto"
+    >
       <div className={`w-full max-w-sm rounded-2xl p-6 my-auto ${t.cardBg}`}>
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-2 min-w-0">

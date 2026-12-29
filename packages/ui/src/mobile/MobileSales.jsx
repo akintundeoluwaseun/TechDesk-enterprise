@@ -103,7 +103,7 @@ export default function MobileSales({ sales, hiddenCount = 0, onNew, onEdit, onR
                     ? "Ring up your first sale and it lands here, with a receipt you can print or send on WhatsApp."
                     : "Ring one up and it lands here."
               }
-              action={!query && sales.length === 0 ? { label: "Make the first sale", onClick: onNew } : undefined}
+              action={!query && sales.length === 0 ? { label: "Make the first sale", onClick: onNew, tour: "new-sale-mobile" } : undefined}
             />
           ) : (
             shown.map((s, i) => {

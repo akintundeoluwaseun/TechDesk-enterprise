@@ -70,11 +70,14 @@ describe("the guided tour", () => {
   it("covers the page outside the target, and the target too on a look-only step", async () => {
     show();
     await screen.findByRole("dialog", { name: "Tap A" });
-    // Four around the hole; the hole itself is left open to click.
-    expect(screen.getAllByTestId("tour-shield")).toHaveLength(4);
+    // Four around the hole; the hole itself is left open to click. Waited
+    // for rather than read once: the card is on screen before the target
+    // has been measured, and until it has there is one shield over
+    // everything.
+    await waitFor(() => expect(screen.getAllByTestId("tour-shield")).toHaveLength(4));
     fireEvent.click(screen.getByText("A"));
     await screen.findByRole("dialog", { name: "This is B" });
-    expect(screen.getAllByTestId("tour-shield")).toHaveLength(5);
+    await waitFor(() => expect(screen.getAllByTestId("tour-shield")).toHaveLength(5));
   });
 
   it("ends on a finish card after the last step", async () => {
@@ -115,12 +118,16 @@ describe("the guided tour", () => {
 });
 
 describe("which steps a first-time user is walked through", () => {
-  it("on a phone, starts at the menu button, then Sales inside it", () => {
+  it("on a phone, starts at the bottom bar and walks its tabs", () => {
     const steps = defaultTourSteps({ desktop: false });
-    expect(steps[0]).toMatchObject({ target: "menu-button", action: "click" });
-    expect(steps[1]).toMatchObject({ target: "drawer-sales", action: "click", fallback: 0 });
-    expect(steps.map((s) => s.target)).toContain("new-sale");
-    expect(steps.map((s) => s.target)).toContain("new-repair");
+    expect(steps[0]).toMatchObject({ target: "nav-phone", action: "next" });
+    expect(steps[1]).toMatchObject({ target: "tab-sales", action: "click" });
+    // The phone's own buttons, not the desk's: new-sale and friends live in
+    // the Desk* components and never render under 768px.
+    expect(steps.map((s) => s.target)).toContain("new-sale-mobile");
+    expect(steps.map((s) => s.target)).toContain("new-repair-mobile");
+    expect(steps.map((s) => s.target)).not.toContain("new-sale");
+    expect(steps.map((s) => s.target)).not.toContain("drawer-sales");
   });
 
   it("on a desktop, walks the sidebar", () => {

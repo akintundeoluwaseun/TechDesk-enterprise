@@ -27,32 +27,60 @@ import { useCloseOnBack } from "../lib/useCloseOnBack";
 
 const FIND_TIMEOUT = 3000;
 const LOST_TIMEOUT = 1500;
+// Steps in a row whose target never turns up before the tour bows out. A
+// tour that cannot find three things running is not pointing at this build
+// of the app, and marching on through a blacked-out screen helps nobody.
+const LOST_GIVE_UP = 3;
 const PAD = 8;
 const EASE = "cubic-bezier(.2,.8,.2,1)";
 
-export function defaultTourSteps({ desktop, repairsLabel = "Repairs" }) {
+export function defaultTourSteps({ desktop, repairsLabel = "Repairs", canOpen }) {
+  // A shop on the free plan cannot open Today or Stock -- those pages draw
+  // an upgrade panel instead of themselves, so a step pointing into one has
+  // nothing to point at and the tour sat on a blacked-out screen waiting
+  // for an element that was never coming. Walking somebody into a locked
+  // page during the one tour they ever get is not much of a welcome
+  // either. Steps carry the page they need, and the ones this shop cannot
+  // open are dropped before the tour starts.
+  const open = (step) => !step.needs || !canOpen || canOpen(step.needs);
   const newSale = {
+    needs: "/sales",
     target: "new-sale",
     title: "Every sale starts here",
     body: "Add items, take payment, then print the receipt or send it on WhatsApp.",
     action: "next",
   };
   const newRepair = {
+    needs: "/repairs",
     target: "new-repair",
     title: "Book in a repair",
     body: "Each device gets a ticket you can print, and you can track it all the way to collection.",
     action: "next",
   };
   const newProduct = {
+    needs: "/inventory",
     target: "new-product",
     title: "Add what you sell",
     body: "Add a product once. Every sale takes it off the shelf, and you're warned when it runs low.",
     action: "next",
   };
   const stats = {
+    needs: "/",
     target: "dash-stats",
     title: "Today, at a glance",
     body: `Today's sales, ${repairsLabel.toLowerCase()} and low stock. ${desktop ? "Click" : "Tap"} any box to jump straight to it.`,
+    action: "next",
+  };
+
+  // Same three cards, but naming the phone's buttons rather than the desk's.
+  const newSaleMobile = { ...newSale, target: "new-sale-mobile" };
+  const newRepairMobile = { ...newRepair, target: "new-repair-mobile" };
+  const newProductMobile = { ...newProduct, target: "new-product-mobile" };
+  const todayNewSale = {
+    needs: "/",
+    target: "today-new-sale",
+    title: "Today, at a glance",
+    body: `How the day is going, and a sale can start straight from here.`,
     action: "next",
   };
 
@@ -60,28 +88,44 @@ export function defaultTourSteps({ desktop, repairsLabel = "Repairs" }) {
     return [
       { target: "sidebar-nav", title: "This is your menu", body: "Every part of TechDesk lives here, one click away wherever you are.", action: "next" },
       stats,
-      { target: "nav-sales", title: "Sales", body: "Click Sales to open the till.", action: "click" },
+      { needs: "/sales", target: "nav-sales", title: "Sales", body: "Click Sales to open the till.", action: "click" },
       newSale,
-      { target: "nav-repairs", title: repairsLabel, body: `Now click ${repairsLabel}.`, action: "click" },
+      { needs: "/repairs", target: "nav-repairs", title: repairsLabel, body: `Now click ${repairsLabel}.`, action: "click" },
       newRepair,
-      { target: "nav-inventory", title: "Inventory", body: "And Inventory, where your stock lives.", action: "click" },
+      { needs: "/inventory", target: "nav-inventory", title: "Inventory", body: "And Inventory, where your stock lives.", action: "click" },
       newProduct,
       { target: "nav-settings", title: "Make it yours", body: "Settings holds your shop name, logo and receipt details. Worth a visit before your first sale.", action: "next" },
-    ];
+    ].filter(open);
   }
 
+  // The phone's own steps. These have to name what a phone actually draws,
+  // which is not what the desktop draws: the desktop's sale, repair and
+  // stock buttons (new-sale, new-repair, new-product) live in the Desk*
+  // components and never render under 768px, and the slide-out drawer the
+  // tour used to open was replaced by the floating bar and the More sheet.
+  //
+  // When the tour asks for something a phone has not got, it does not fail
+  // quietly -- it covers the screen and waits, which is the bug this list
+  // caused. Every target below is one the phone renders: nav-phone and
+  // tab-* from components/MobileNav, *-mobile from mobile/kit's
+  // BottomAction, today-new-sale from mobile/MobileToday, and menu-button
+  // from components/MobileAppBar. The phoneTourTargets test keeps it that
+  // way.
   return [
-    { target: "menu-button", title: "This is your menu", body: "Tap here to open it. Every part of TechDesk lives inside.", action: "click" },
-    // If the drawer gets shut before Sales is tapped, go back and ask for the menu again.
-    { target: "drawer-sales", title: "Sales", body: "Tap Sales to open the till.", action: "click", fallback: 0 },
-    newSale,
-    { target: "tab-repairs", title: "Your shortcuts", body: `The bar along the bottom holds what you'll use all day. Tap ${repairsLabel}.`, action: "click" },
-    newRepair,
-    { target: "tab-inventory", title: "Inventory", body: "Now tap Inventory.", action: "click" },
-    newProduct,
-    { target: "tab-dashboard", title: "Back to today", body: "Tap Dashboard any time to see how the day is going.", action: "click" },
-    stats,
-  ];
+    { target: "nav-phone", title: "Your shortcuts", body: "The bar along the bottom holds what you'll use all day.", action: "next" },
+    { needs: "/sales", target: "tab-sales", title: "Sales", body: "Tap Sales to open the till.", action: "click" },
+    newSaleMobile,
+    { needs: "/repairs", target: "tab-repairs", title: repairsLabel, body: `Now tap ${repairsLabel}.`, action: "click" },
+    newRepairMobile,
+    { needs: "/inventory", target: "tab-inventory", title: "Stock", body: "And Stock, where what you sell lives.", action: "click" },
+    newProductMobile,
+    { needs: "/", target: "tab-dashboard", title: "Back to today", body: "Tap Today any time to see how the day is going.", action: "click" },
+    todayNewSale,
+    // Look-only on purpose. Tapping it opens the More sheet over the whole
+    // screen, and a tour step underneath an open sheet is the same trap in
+    // a different shape.
+    { target: "menu-button", title: "Everything else", body: "Customers, reports and settings live behind your shop's mark, up here.", action: "next" },
+  ].filter(open);
 }
 
 function findTarget(name) {
@@ -174,6 +218,7 @@ export default function GuidedTour({
   start = "/",
   finale,
   skipLabel = "Skip tour",
+  canOpen,
 }) {
   const navigate = useNavigate();
   const { settings } = useSettings();
@@ -181,7 +226,7 @@ export default function GuidedTour({
     typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(min-width: 768px)").matches : true
   );
   const [steps] = useState(
-    () => stepsProp || defaultTourSteps({ desktop, repairsLabel: settings?.labels?.navRepairs || "Repairs" })
+    () => stepsProp || defaultTourSteps({ desktop, repairsLabel: settings?.labels?.navRepairs || "Repairs", canOpen })
   );
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState(null);
@@ -189,6 +234,8 @@ export default function GuidedTour({
   const [ready, setReady] = useState(false);
   const [cardSize, setCardSize] = useState({ w: 320, h: 170 });
   const cardRef = useRef(null);
+  // Consecutive steps whose target was never found. Reset the moment one is.
+  const missesRef = useRef(0);
   const done = index >= steps.length;
   const step = steps[index];
 
@@ -247,6 +294,7 @@ export default function GuidedTour({
       const now = performance.now();
       if (el) {
         lastSeen = now;
+        missesRef.current = 0;
         const r = el.getBoundingClientRect();
         if (!scrolled) {
           scrolled = true;
@@ -258,6 +306,17 @@ export default function GuidedTour({
         setRect(null);
         const limit = lastSeen === null ? started + findTimeout : lastSeen + Math.min(LOST_TIMEOUT, findTimeout);
         if (now > limit) {
+          // A step whose target never appeared. One is a page still
+          // loading; three running means the tour is describing a screen
+          // this build does not have, and a `fallback` pointing back at an
+          // equally missing step would otherwise bounce between the two
+          // for ever, which is what a shop sees as the tour "clicking
+          // itself" and never moving on.
+          missesRef.current += 1;
+          if (missesRef.current >= LOST_GIVE_UP) {
+            onFinish();
+            return;
+          }
           setIndex((i) => (i !== index ? i : step.fallback !== undefined ? step.fallback : i + 1));
           return;
         }
@@ -367,7 +426,20 @@ export default function GuidedTour({
   }
 
   const hole = holeFor(rect);
-  const place = rect ? placeCard(hole, cardSize.w, cardSize.h) : null;
+  // No target yet: the card sits in the middle with no arrow, rather than
+  // not rendering at all. It used to be `rect ? ... : null` with the card
+  // behind a `rect &&`, so a missing target left one full-screen shield
+  // swallowing every tap and NO card -- no Next, no Skip, nothing. The app
+  // was simply frozen until the shop found the back gesture.
+  const place = rect
+    ? placeCard(hole, cardSize.w, cardSize.h)
+    : {
+        top: Math.max(12, window.innerHeight / 2 - cardSize.h / 2),
+        left: Math.max(12, window.innerWidth / 2 - cardSize.w / 2),
+        side: "none",
+        cx: window.innerWidth / 2,
+        cy: window.innerHeight / 2,
+      };
   const clickStep = step.action === "click";
   const doStep = step.action === "do";
   const openTarget = clickStep || doStep;
@@ -420,7 +492,7 @@ export default function GuidedTour({
         <div key={i} data-testid="tour-shield" onClick={blocked} className="fixed z-[201]" style={s} />
       ))}
 
-      {rect && (
+      {(
         <div
           ref={cardRef}
           role="dialog"
@@ -448,6 +520,13 @@ export default function GuidedTour({
                   <button onClick={onFinish} className="text-sm text-neutral-400 hover:text-neutral-700 transition-colors">
                     {skipLabel}
                   </button>
+                  {/* Not `clickStep && rect`: the card is on screen from the
+                      first frame now, and the target is measured a frame
+                      later, so keying this on rect flashed a Next button
+                      onto a click step for one frame -- a tap landing in
+                      that instant skipped the step. A click step always
+                      asks for the tap; Skip, beside it, is the way out if
+                      the thing never appears. */}
                   {clickStep ? (
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-sky-600">
                       <MousePointerClick className="w-4 h-4" style={{ animation: "tourTap 1.2s ease-in-out infinite" }} />
@@ -455,10 +534,10 @@ export default function GuidedTour({
                     </span>
                   ) : (
                     <button
-                      onClick={() => (doStep && step.ready && !ready ? blocked() : setIndex((i) => i + 1))}
-                      aria-disabled={doStep && step.ready && !ready}
+                      onClick={() => (rect && doStep && step.ready && !ready ? blocked() : setIndex((i) => i + 1))}
+                      aria-disabled={!!rect && doStep && step.ready && !ready}
                       className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold active:scale-[.97] transition-all ${
-                        doStep && step.ready && !ready ? "bg-neutral-200 text-neutral-400" : "bg-neutral-900 text-white"
+                        rect && doStep && step.ready && !ready ? "bg-neutral-200 text-neutral-400" : "bg-neutral-900 text-white"
                       }`}
                     >
                       {step.button || "Next"} <ArrowRight className="w-4 h-4" />
