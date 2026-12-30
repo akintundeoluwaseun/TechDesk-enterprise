@@ -9,6 +9,28 @@ import { useEffect, useState } from "react";
 // `icon` is one of the names in WhatsNewModal's ICONS.
 export const UPDATES = [
   {
+    id: "2026-12-30a",
+    date: "30 December 2026",
+    title: "TechDesk 4.19: the phone tour stops covering the screen",
+    items: [
+      {
+        icon: "compass",
+        title: "The tour points at things that are there",
+        text: "On a phone the welcome tour pointed at buttons from the desktop. When it could not find one it darkened the whole screen and waited, so the shop was left tapping a black page with no Next and no Skip, and the tour looked like it was clicking itself. It now walks the bar along the bottom -- Sales, Repairs, Stock, Today -- skips any page your plan cannot open, and bows out on its own if it still cannot find its way.",
+      },
+      {
+        icon: "back",
+        title: "Tapping the dark area closes the sheet",
+        text: "Most panels already closed when you tapped the dimmed part outside them. Activate and the tutorial did not, so with one open over another the only way back was the small X inside the front one. They all behave the same way now.",
+      },
+      {
+        icon: "shield",
+        title: "Your plan box says what you are actually on",
+        text: "Settings could show \u201cTrial, 0 days left\u201d on a shop that had already paid and was running Enterprise -- a plan it was not on, a countdown already at zero, and a promise in the same breath that nothing had run out. It now names what this device holds.",
+      },
+    ],
+  },
+  {
     id: "2026-10-14a",
     date: "14 October 2026",
     title: "TechDesk 4.17: a paid sale says Paid, and every serial is asked for",
