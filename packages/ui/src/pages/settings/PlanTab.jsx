@@ -25,7 +25,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** One line that says where this shop actually stands today. */
 function useStanding() {
   const {
-    plansLive, mode, plan, planDaysLeft, planEndsAt,
+    plansLive, mode, plan, planDaysLeft, planEndsAt, tier,
     trialDays, trialDaysLeft, onLegacyGrace, legacyDaysLeft,
   } = useLicense();
 
@@ -51,6 +51,22 @@ function useStanding() {
       detail: `${plural(planDaysLeft, "day")} left.${on} Put in another code any time and the days add on.`,
     };
   }
+  // A shop can hold a tier without a running term: an unlock from before the
+  // TD26 codes, or one put on by hand. `plan` is null for those, so this fell
+  // all the way through to the trial line below -- which told an unlocked
+  // Enterprise shop "Trial. 0 days left of your 7 days. Everything is open
+  // until then.", while the sidebar two inches away correctly read TechDesk
+  // Enterprise. Two answers to "what have I got?" on one screen, and the
+  // wrong one was the one in the box headed YOUR PLAN.
+  //
+  // It sits after `plan` so a running term still shows its own days, and
+  // before the three doors below because a paid tier is always mode "full".
+  if (tier && tier !== "free") {
+    return {
+      heading: TIER_META[tier]?.label || tier,
+      detail: "This device is unlocked, and nothing is counting down. A code adds a month or a year on top whenever you want one.",
+    };
+  }
   if (mode === "locked") {
     return {
       heading: "Trial finished",
@@ -61,6 +77,14 @@ function useStanding() {
     return {
       heading: "Free",
       detail: "A sale, a repair and two receipts a month, for as long as you like. A plan opens the rest.",
+    };
+  }
+  // Never "0 days left ... everything is open until then". A trial with
+  // nothing left is finished, whatever shell is asking.
+  if (trialDaysLeft <= 0) {
+    return {
+      heading: "Trial finished",
+      detail: `Your ${plural(trialDays, "day")} are up. A code opens the shop again where you left it \u2014 nothing has been deleted.`,
     };
   }
   return {
